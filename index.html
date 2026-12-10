@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>UniEvent</title>
+    <link rel="stylesheet" type="text/css" href="style.css">
+</head>
+
+<body>
+
+    <h1>Welcome to UniEvent</h1>
+
+    <p>University Event Registration System</p>
+    <h2>Student Registration</h2>
+    <form action="register.php" method="post" id="registrationForm">
+    <label>Student Name:</label>
+    <input type="text" name="student_name" required>
+    <br><br>
+    <label>Registration Number:</label>
+    <input type="text" name="registration_number" required>
+    <br><br>
+    <label>Email Address:</label>
+    <input type="email" name="email" required>
+    <br><br>
+    <label>Course:</label>
+
+    <select name="course" required>
+        <option>BBIT</option>
+        <option>BIT</option>
+        <option>Computer Science</option>
+        <option>Information Technology</option>
+    </select>
+    <br><br>
+    <label>Year Of Study:</label>
+    <select name="year_of_study" required>
+    <option value="">Select Year of Study</option>
+    <option value="1">Year 1</option>
+    <option value="2">Year 2</option>
+    <option value="3">Year 3</option>
+    <option value="4">Year 4</option>
+</select>
+    <br><br>
+    <label>Event Category</label>
+    <select name="event_category" required>
+        <option>Academic</option>
+        <option>Sports</option>
+        <option>Entertainment</option>
+        <option>Career</option>
+        <option>Technology</option>
+    </select>
+    <br><br>
+    <button type="submit">Register</button>
+    </form>
+<script src="script.js"></script>
+</body>
+</html>
