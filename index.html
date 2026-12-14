@@ -1,58 +1,196 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UniEvent</title>
+    <meta name="description" content="Register for university events with UniEvent — a simple event registration system for students.">
+    <title>UniEvent | Student Event Registration</title>
     <link rel="stylesheet" type="text/css" href="style.css">
 </head>
-
 <body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" href="index.html" aria-label="UniEvent home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10 12 5 2 10l10 5 10-5Z"></path>
+                        <path d="M6 12.5V16c0 1.66 2.69 3 6 3s6-1.34 6-3v-3.5"></path>
+                        <path d="M22 10v6"></path>
+                    </svg>
+                </span>
+                <span class="brand-copy">
+                    <span class="brand-name">UniEvent</span>
+                    <span class="brand-tagline">Campus events, simplified</span>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="Main navigation">
+                <a class="nav-link" href="admin.php">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                    </svg>
+                    Admin panel
+                </a>
+            </nav>
+        </div>
+    </header>
 
-    <h1>Welcome to UniEvent</h1>
+    <main class="container">
+        <section class="hero">
+            <div class="hero-copy">
+                <span class="eyebrow">Student registration</span>
+                <h1>Make your next <span class="text-accent">campus event</span> count.</h1>
+                <p class="hero-lead">From academic talks to sports and career fairs, secure your place in one simple step. No account, no queues — just your details.</p>
 
-    <p>University Event Registration System</p>
-    <h2>Student Registration</h2>
-    <form action="register.php" method="post" id="registrationForm">
-    <label>Student Name:</label>
-    <input type="text" name="student_name" required>
-    <br><br>
-    <label>Registration Number:</label>
-    <input type="text" name="registration_number" required>
-    <br><br>
-    <label>Email Address:</label>
-    <input type="email" name="email" required>
-    <br><br>
-    <label>Course:</label>
+                <ul class="feature-list">
+                    <li>
+                        <span class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 6 9 17l-5-5"></path>
+                            </svg>
+                        </span>
+                        <span class="feature-text">
+                            <strong>One-step registration</strong>
+                            <small>Complete the form in under a minute.</small>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 12l2 2 4-4"></path>
+                                <path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
+                            </svg>
+                        </span>
+                        <span class="feature-text">
+                            <strong>Instant confirmation</strong>
+                            <small>See your event details right after signing up.</small>
+                        </span>
+                    </li>
+                    <li>
+                        <span class="feature-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            </svg>
+                        </span>
+                        <span class="feature-text">
+                            <strong>Open to everyone</strong>
+                            <small>All courses and years of study are welcome.</small>
+                        </span>
+                    </li>
+                </ul>
+            </div>
 
-    <select name="course" required>
-        <option>BBIT</option>
-        <option>BIT</option>
-        <option>Computer Science</option>
-        <option>Information Technology</option>
-    </select>
-    <br><br>
-    <label>Year Of Study:</label>
-    <select name="year_of_study" required>
-    <option value="">Select Year of Study</option>
-    <option value="1">Year 1</option>
-    <option value="2">Year 2</option>
-    <option value="3">Year 3</option>
-    <option value="4">Year 4</option>
-</select>
-    <br><br>
-    <label>Event Category</label>
-    <select name="event_category" required>
-        <option>Academic</option>
-        <option>Sports</option>
-        <option>Entertainment</option>
-        <option>Career</option>
-        <option>Technology</option>
-    </select>
-    <br><br>
-    <button type="submit">Register</button>
-    </form>
-<script src="script.js"></script>
+            <div class="form-card">
+                <div class="form-card-header">
+                    <span class="form-step">Registration form</span>
+                    <h2>Reserve your spot</h2>
+                    <p>Tell us a little about yourself. All fields are required.</p>
+                </div>
+
+                <form action="register.php" method="post" id="registrationForm">
+                    <div class="field">
+                        <label for="student_name">Full name</label>
+                        <input class="control" type="text" id="student_name" name="student_name" placeholder="e.g. Jane Wanjiku" autocomplete="name" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="registration_number">Registration number</label>
+                        <input class="control" type="text" id="registration_number" name="registration_number" placeholder="e.g. BBIT/001/2024" autocomplete="off" spellcheck="false" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="email">Email address</label>
+                        <input class="control" type="email" id="email" name="email" placeholder="you@university.ac.ke" autocomplete="email" required>
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="course">Course</label>
+                            <select class="control" id="course" name="course" required>
+                                <option value="" disabled selected>Select course</option>
+                                <option>BBIT</option>
+                                <option>BIT</option>
+                                <option>Computer Science</option>
+                                <option>Information Technology</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="year_of_study">Year of study</label>
+                            <select class="control" id="year_of_study" name="year_of_study" required>
+                                <option value="" disabled selected>Select year</option>
+                                <option value="1">Year 1</option>
+                                <option value="2">Year 2</option>
+                                <option value="3">Year 3</option>
+                                <option value="4">Year 4</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="event_category">Event category</label>
+                        <select class="control" id="event_category" name="event_category" required>
+                            <option value="" disabled selected>Select category</option>
+                            <option>Academic</option>
+                            <option>Sports</option>
+                            <option>Entertainment</option>
+                            <option>Career</option>
+                            <option>Technology</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-primary btn-block" type="submit">
+                        Complete registration
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"></path>
+                            <path d="m13 6 6 6-6 6"></path>
+                        </svg>
+                    </button>
+
+                    <p class="form-note">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        Your details are only used for event planning.
+                    </p>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>&copy; 2026 UniEvent. All rights reserved.</span>
+            <span>University Event Registration System</span>
+        </div>
+    </footer>
+
+    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmDescription">
+        <div class="dialog-body">
+            <span class="dialog-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 2v4"></path>
+                    <path d="M16 2v4"></path>
+                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                    <path d="M3 10h18"></path>
+                    <path d="m9 16 2 2 4-4"></path>
+                </svg>
+            </span>
+            <h2 id="confirmTitle">Confirm your registration</h2>
+            <p id="confirmDescription">Please check that your details are correct. Your registration will be saved once you confirm.</p>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-ghost" id="cancelRegistration">Go back</button>
+                <button type="button" class="btn btn-primary" id="confirmRegistration">Confirm</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="script.js"></script>
 </body>
 </html>
