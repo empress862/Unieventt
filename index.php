@@ -32,7 +32,7 @@ if ($eventResult) {
 
 page_start(
     'Student sign in',
-    'Sign in to the UniEvent student portal to browse university events, reserve your place, and download your entry ticket.',
+    'Sign in to browse university events, manage reservations, and access your tickets.',
     [
         ['label' => 'Create profile', 'href' => 'register.php', 'primary' => true],
         ['label' => 'Admin', 'href' => 'admin.php'],
@@ -44,9 +44,9 @@ page_start(
 
     <section class="auth-layout">
         <div class="auth-copy">
-            <span class="eyebrow">Student event portal</span>
-            <h1>Every campus event. One student portal.</h1>
-            <p class="hero-lead">Sign in to see what is happening across the university, reserve your place, and keep every entry ticket in one safe place.</p>
+            <span class="eyebrow">Student access</span>
+            <h1>University events and reservations</h1>
+            <p class="hero-lead">Sign in to browse upcoming events, manage reservations and access your tickets.</p>
 
             <ul class="feature-list">
                 <li>
@@ -59,8 +59,8 @@ page_start(
                         </svg>
                     </span>
                     <span class="feature-text">
-                        <strong>Browse every event</strong>
-                        <small>Technology, sports, culture, careers and more in one lineup.</small>
+                        <strong>Event listings</strong>
+                        <small>Browse events by date, category and venue.</small>
                     </span>
                 </li>
                 <li>
@@ -71,8 +71,8 @@ page_start(
                         </svg>
                     </span>
                     <span class="feature-text">
-                        <strong>Never double-book</strong>
-                        <small>Events that overlap in time are automatically locked.</small>
+                        <strong>Schedule checks</strong>
+                        <small>Overlapping reservations are prevented.</small>
                     </span>
                 </li>
                 <li>
@@ -85,8 +85,8 @@ page_start(
                         </svg>
                     </span>
                     <span class="feature-text">
-                        <strong>Tickets on demand</strong>
-                        <small>Download a polished PDF ticket as soon as you register.</small>
+                        <strong>Digital tickets</strong>
+                        <small>View and download tickets for your reservations.</small>
                     </span>
                 </li>
             </ul>
@@ -117,8 +117,8 @@ page_start(
             <div class="form-card auth-card">
                 <div class="form-card-header">
                     <span class="form-step">Student sign in</span>
-                    <h2>Welcome back</h2>
-                    <p>Use the registration number and email you signed up with.</p>
+                    <h2>Sign in</h2>
+                    <p>Enter your registration number and password.</p>
                 </div>
 
                 <form action="login.php" method="post">
@@ -129,13 +129,17 @@ page_start(
                         <input class="control" type="text" id="registration_number" name="registration_number" value="<?= e($oldLogin['registration_number'] ?? '') ?>" placeholder="e.g. J15-343-2023" autocomplete="username" spellcheck="false" required>
                     </div>
 
-                    <div class="field">
-                        <label for="email">Email address</label>
-                        <input class="control" type="email" id="email" name="email" value="<?= e($oldLogin['email'] ?? '') ?>" placeholder="you@university.ac.ke" autocomplete="email" required>
-                    </div>
+                    <?php
+                    render_password_field(
+                        'password',
+                        'password',
+                        'Password',
+                        'current-password'
+                    );
+                    ?>
 
                     <button class="btn btn-primary btn-block" type="submit">
-                        Sign in to the portal
+                        Sign in
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M5 12h14"></path>
                             <path d="m13 6 6 6-6 6"></path>
@@ -147,13 +151,15 @@ page_start(
                             <rect x="3" y="11" width="18" height="11" rx="2"></rect>
                             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                         </svg>
-                        Your details are only used for event planning.
+                        Passwords are hashed, and repeated failed attempts are rate limited.
                     </p>
+
+                    <p class="auth-admin-link">Existing profile needs a password? <a href="set_password.php">Set password</a></p>
                 </form>
 
-                <div class="auth-divider"><span>New to UniEvent?</span></div>
+                <div class="auth-divider"><span>New student?</span></div>
 
-                <a class="btn btn-ghost btn-block" href="register.php">Create your student profile</a>
+                <a class="btn btn-ghost btn-block" href="register.php">Create student account</a>
             </div>
 
             <p class="auth-admin-link">Event organiser? <a href="admin.php">Open the admin panel</a></p>

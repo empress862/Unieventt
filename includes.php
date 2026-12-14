@@ -1,8 +1,11 @@
 <?php
 declare(strict_types=1);
 
+$isSecure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+
 if (session_status() === PHP_SESSION_NONE) {
-    $isSecure = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
 
     session_set_cookie_params([
         'lifetime' => 0,
@@ -15,11 +18,28 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+
+    if ($isSecure) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
 require_once __DIR__ . '/db_connect.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 date_default_timezone_set('Africa/Nairobi');
+
+const UNIEVENT_PASSWORD_MIN_LENGTH = 12;
+const UNIEVENT_PASSWORD_MAX_LENGTH = 200;
+const UNIEVENT_AUTH_MAX_ATTEMPTS = 8;
+const UNIEVENT_AUTH_WINDOW_MINUTES = 15;
+const UNIEVENT_DUMMY_PASSWORD_HASH = '$2y$12$W8/mpQ.qbnjJ/c59ebF3XOdRQhRXY.lsBDLvB4qD8Rt2dGq5lN9FG';
 
 function e(mixed $value): string
 {
@@ -77,7 +97,7 @@ function require_student(mysqli $conn): array
         flash_set(
             'info',
             'Please sign in',
-            'Sign in with your registration number and email to browse events and open your tickets.'
+            'Sign in with your registration number and password to browse events and open your tickets.'
         );
         redirect('index.php');
     }
@@ -163,6 +183,164 @@ function verify_csrf(): bool
     $stored = (string) ($_SESSION['csrf_token'] ?? '');
 
     return $stored !== '' && hash_equals($stored, $submitted);
+}
+
+function password_policy_error(string $password): ?string
+{
+    $length = function_exists('mb_strlen') ? mb_strlen($password, 'UTF-8') : strlen($password);
+
+    if ($length < UNIEVENT_PASSWORD_MIN_LENGTH) {
+        return 'Use at least ' . UNIEVENT_PASSWORD_MIN_LENGTH . ' characters for your password.';
+    }
+
+    if ($length > UNIEVENT_PASSWORD_MAX_LENGTH) {
+        return 'Use no more than ' . UNIEVENT_PASSWORD_MAX_LENGTH . ' characters for your password.';
+    }
+
+    if (password_hash_algorithm() === PASSWORD_BCRYPT && strlen($password) > 72) {
+        return 'Use no more than 72 bytes for your password with the current server configuration.';
+    }
+
+    if (!preg_match('/\p{L}/u', $password) || !preg_match('/\d/', $password)) {
+        return 'Include at least one letter and one number in your password.';
+    }
+
+    $normalized = strtolower($password);
+    $common = ['password', '123456', 'qwerty', 'letmein', 'welcome', 'admin', 'unievent', 'iloveyou'];
+
+    foreach ($common as $word) {
+        if (str_contains($normalized, $word)) {
+            return 'Choose a less common password that is harder to guess.';
+        }
+    }
+
+    return null;
+}
+
+function password_hash_algorithm(): string|int
+{
+    return defined('PASSWORD_ARGON2ID') ? constant('PASSWORD_ARGON2ID') : PASSWORD_DEFAULT;
+}
+
+function hash_password(string $password): string
+{
+    return password_hash($password, password_hash_algorithm());
+}
+
+function render_password_field(
+    string $id,
+    string $name,
+    string $label,
+    string $autocomplete,
+    ?string $error = null,
+    ?string $hint = null
+): void {
+    $describedBy = '';
+    if ($error !== null) {
+        $describedBy = $id . '-error';
+    } elseif ($hint !== null) {
+        $describedBy = $id . '-hint';
+    }
+    ?>
+    <div class="field">
+        <label for="<?= e($id) ?>"><?= e($label) ?></label>
+        <div class="password-field">
+            <input
+                class="control<?= $error !== null ? ' control--error' : '' ?>"
+                type="password"
+                id="<?= e($id) ?>"
+                name="<?= e($name) ?>"
+                autocomplete="<?= e($autocomplete) ?>"
+                minlength="<?= UNIEVENT_PASSWORD_MIN_LENGTH ?>"
+                maxlength="<?= UNIEVENT_PASSWORD_MAX_LENGTH ?>"
+                required
+                <?= $error !== null ? 'aria-invalid="true"' : '' ?>
+                <?= $describedBy !== '' ? 'aria-describedby="' . e($describedBy) . '"' : '' ?>
+            >
+            <button class="password-toggle" type="button" data-password-toggle="<?= e($id) ?>" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+            </button>
+        </div>
+        <?php if ($error !== null): ?>
+            <p class="field-error" id="<?= e($id) ?>-error"><?= e($error) ?></p>
+        <?php elseif ($hint !== null): ?>
+            <p class="field-hint" id="<?= e($id) ?>-hint"><?= e($hint) ?></p>
+        <?php endif; ?>
+    </div>
+    <?php
+}
+
+function auth_registration_key(string $registrationNumber): string
+{
+    $value = trim($registrationNumber);
+
+    return $value === '' ? '(empty)' : substr($value, 0, 30);
+}
+
+function auth_client_ip(): string
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $packed = $ip !== '' ? @inet_pton($ip) : false;
+
+    return $packed !== false ? $packed : (string) inet_pton('0.0.0.0');
+}
+
+function auth_attempts_recent(mysqli $conn, string $context, string $registrationNumber, string $ipBinary): int
+{
+    $window = UNIEVENT_AUTH_WINDOW_MINUTES;
+    $sql = "SELECT COUNT(*) AS total
+            FROM auth_attempts
+            WHERE context = ?
+              AND attempted_at >= DATE_SUB(NOW(), INTERVAL {$window} MINUTE)
+              AND (registration_number = ? OR ip_address = ?)";
+
+    $stmt = $conn->prepare($sql);
+    $key = auth_registration_key($registrationNumber);
+    $stmt->bind_param('sss', $context, $key, $ipBinary);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $total = (int) ($result->fetch_assoc()['total'] ?? 0);
+    $result->free();
+    $stmt->close();
+
+    return $total;
+}
+
+function auth_is_throttled(mysqli $conn, string $context, string $registrationNumber, string $ipBinary): bool
+{
+    return auth_attempts_recent($conn, $context, $registrationNumber, $ipBinary) >= UNIEVENT_AUTH_MAX_ATTEMPTS;
+}
+
+function record_auth_failure(mysqli $conn, string $context, string $registrationNumber, string $ipBinary): void
+{
+    $stmt = $conn->prepare(
+        'INSERT INTO auth_attempts (context, registration_number, ip_address) VALUES (?, ?, ?)'
+    );
+    $key = auth_registration_key($registrationNumber);
+    $stmt->bind_param('sss', $context, $key, $ipBinary);
+    $stmt->execute();
+    $stmt->close();
+
+    if (random_int(1, 20) === 1) {
+        $conn->query('DELETE FROM auth_attempts WHERE attempted_at < DATE_SUB(NOW(), INTERVAL 1 DAY)');
+    }
+}
+
+function clear_auth_failures(mysqli $conn, string $context, string $registrationNumber): void
+{
+    // Clear only this account's failures. IP-wide failures from other accounts must keep counting.
+    $stmt = $conn->prepare(
+        'DELETE FROM auth_attempts
+         WHERE context = ?
+           AND registration_number = ?'
+    );
+    $key = auth_registration_key($registrationNumber);
+    $stmt->bind_param('ss', $context, $key);
+    $stmt->execute();
+    $stmt->close();
 }
 
 function format_event_date(?string $date, string $format = 'D, j M Y'): string
@@ -286,7 +464,6 @@ function page_start(
                 </span>
                 <span class="brand-copy">
                     <span class="brand-name">UniEvent</span>
-                    <span class="brand-tagline">Campus events, simplified</span>
                 </span>
             </a>
 

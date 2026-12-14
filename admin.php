@@ -83,8 +83,8 @@ page_start(
     <div class="admin-heading">
         <div class="admin-intro">
             <span class="eyebrow">Admin overview</span>
-            <h1>Event operations at a glance.</h1>
-            <p class="page-subtitle">Students, events and issued tickets across the UniEvent portal, all in one place.</p>
+            <h1>Event administration</h1>
+            <p class="page-subtitle">Manage student records, published events and issued tickets.</p>
         </div>
         <div class="admin-heading-actions">
             <a class="btn btn-ghost btn-sm" href="<?= $student ? 'dashboard.php' : 'index.php' ?>">

@@ -55,6 +55,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors['email'] = 'Enter a valid email address, for example name@university.ac.ke.';
     }
 
+    $password = (string) ($_POST['password'] ?? '');
+    $passwordConfirm = (string) ($_POST['password_confirm'] ?? '');
+
+    if ($password === '') {
+        $errors['password'] = 'Choose a password for your profile.';
+    } else {
+        $passwordError = password_policy_error($password);
+        if ($passwordError !== null) {
+            $errors['password'] = $passwordError;
+        }
+    }
+
+    if ($passwordConfirm === '') {
+        $errors['password_confirm'] = 'Confirm your password.';
+    } elseif ($password !== $passwordConfirm) {
+        $errors['password_confirm'] = 'The two passwords do not match.';
+    }
+
     if (!in_array($values['course'], UNIEVENT_COURSES, true)) {
         $errors['course'] = 'Select your course.';
     }
@@ -89,15 +107,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         $yearOfStudy = (int) $values['year_of_study'];
+        $passwordHash = hash_password($password);
+
         $stmt = $conn->prepare(
-            'INSERT INTO students (student_name, registration_number, email, course, year_of_study)
-             VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO students (student_name, registration_number, email, password_hash, course, year_of_study)
+             VALUES (?, ?, ?, ?, ?, ?)'
         );
         $stmt->bind_param(
-            'ssssi',
+            'sssssi',
             $values['student_name'],
             $values['registration_number'],
             $values['email'],
+            $passwordHash,
             $values['course'],
             $yearOfStudy
         );
@@ -107,13 +128,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $studentId = $conn->insert_id;
             $stmt->close();
 
+            unset($_SESSION['csrf_token']);
             session_regenerate_id(true);
             $_SESSION['student_id'] = $studentId;
 
             flash_set(
                 'success',
                 'Your profile is ready, ' . student_first_name($values['student_name']) . '.',
-                'Browse the event lineup, reserve a place, and download your ticket instantly.'
+                'Your student account has been created.'
             );
 
             redirect('dashboard.php');
@@ -142,9 +164,9 @@ page_start(
 <main class="container auth-main" id="main-content">
     <section class="auth-layout">
         <div class="auth-copy">
-            <span class="eyebrow">Student profile</span>
-            <h1>Your campus events start with one profile.</h1>
-            <p class="hero-lead">Create your student profile once, then use it to browse every event, manage your schedule, and collect entry tickets.</p>
+            <span class="eyebrow">Student account</span>
+            <h1>Create your student account</h1>
+            <p class="hero-lead">Register to browse university events, make reservations and access your tickets.</p>
 
             <ul class="feature-list">
                 <li>
@@ -155,8 +177,8 @@ page_start(
                         </svg>
                     </span>
                     <span class="feature-text">
-                        <strong>One student profile</strong>
-                        <small>No password to remember - your registration number and email get you in.</small>
+                        <strong>Account security</strong>
+                        <small>Passwords are hashed and never stored as plain text.</small>
                     </span>
                 </li>
                 <li>
@@ -170,8 +192,8 @@ page_start(
                         </svg>
                     </span>
                     <span class="feature-text">
-                        <strong>A clash-free schedule</strong>
-                        <small>UniEvent blocks overlapping events so you never double-book.</small>
+                        <strong>Schedule management</strong>
+                        <small>Overlapping event reservations are prevented.</small>
                     </span>
                 </li>
                 <li>
@@ -184,8 +206,8 @@ page_start(
                         </svg>
                     </span>
                     <span class="feature-text">
-                        <strong>Tickets ready instantly</strong>
-                        <small>Download a PDF entry ticket right after you reserve your spot.</small>
+                        <strong>Digital tickets</strong>
+                        <small>View and download tickets for your reservations.</small>
                     </span>
                 </li>
             </ul>
@@ -194,9 +216,9 @@ page_start(
         <div class="auth-panel">
             <div class="form-card auth-card">
                 <div class="form-card-header">
-                    <span class="form-step">New student</span>
+                    <span class="form-step">Student registration</span>
                     <h2>Create your profile</h2>
-                    <p>Tell us who you are. All fields are required.</p>
+                    <p>Complete all fields to create your account.</p>
                 </div>
 
                 <?php if ($errors): ?>
@@ -246,6 +268,24 @@ page_start(
                         <?php endif; ?>
                     </div>
 
+                    <?php
+                    render_password_field(
+                        'password',
+                        'password',
+                        'Password',
+                        'new-password',
+                        $errors['password'] ?? null,
+                        'At least 12 characters, including a letter and a number.'
+                    );
+                    render_password_field(
+                        'password_confirm',
+                        'password_confirm',
+                        'Confirm password',
+                        'new-password',
+                        $errors['password_confirm'] ?? null
+                    );
+                    ?>
+
                     <div class="field-row">
                         <div class="field">
                             <label for="course">Course</label>
@@ -275,7 +315,7 @@ page_start(
                     </div>
 
                     <button class="btn btn-primary btn-block" type="submit">
-                        Create my profile
+                        Create account
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M5 12h14"></path>
                             <path d="m13 6 6 6-6 6"></path>
@@ -287,11 +327,11 @@ page_start(
                             <rect x="3" y="11" width="18" height="11" rx="2"></rect>
                             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                         </svg>
-                        You can use these details to sign in at any time.
+                        Use your registration number and password to sign in at any time.
                     </p>
                 </form>
 
-                <div class="auth-divider"><span>Already have a profile?</span></div>
+                <div class="auth-divider"><span>Already registered?</span></div>
 
                 <a class="btn btn-ghost btn-block" href="index.php">Sign in instead</a>
             </div>

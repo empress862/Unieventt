@@ -2,7 +2,10 @@
     'use strict';
 
     const STORAGE_KEY = 'unievent-demo-v1';
-    const STATE_VERSION = 1;
+    const STATE_VERSION = 2;
+    const PASSWORD_MIN_LENGTH = 12;
+    const PASSWORD_MAX_LENGTH = 200;
+    const PBKDF2_ITERATIONS = 210000;
     const COURSES = [
         'BBIT',
         'BIT',
@@ -16,6 +19,20 @@
     const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const DAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+    // Public, fictional demo credentials. Never store real account passwords in client code.
+    const DEMO_CREDENTIALS = {
+        'DEMO/001/2026': {
+            password: 'Campus#Student2026',
+            salt: 'SXjtv4+AbPxMuxQQEcfqpA==',
+            hash: 'K83oXwynNazbj6ka4V7F4D8ZILAQSCX04va5aq52W7g='
+        },
+        'DEMO/002/2026': {
+            password: 'Campus#Leader2026',
+            salt: '/2AnuetQ1MAzUKg69K/iWQ==',
+            hash: '/mkRdd+TSnsKP8VIVFMmGa0Xz9VUMmXjGi8q2mk2RUM='
+        }
+    };
 
     const EVENT_TEMPLATES = [
         {
@@ -86,13 +103,14 @@
         graduation: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"></path><path d="M6 12.5V16c0 1.66 2.69 3 6 3s6-1.34 6-3v-3.5"></path><path d="M22 10v6"></path></svg>',
         info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg>',
         refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"></path><path d="M3 21v-5h5"></path><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"></path><path d="M21 3v5h-5"></path></svg>',
-        ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>'
+        ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>',
+        eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>'
     };
 
     let storageAvailable = true;
     let pendingFlash = null;
     let loginError = null;
-    let loginValues = { registration_number: '', email: '' };
+    let loginValues = { registration_number: '' };
     let registerValues = null;
     let registerErrors = {};
     let activeReserveEventId = null;
@@ -253,6 +271,119 @@
         return email.length <= 100 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     }
 
+    function passwordPolicyError(value) {
+        const password = String(value || '');
+
+        if (password.length < PASSWORD_MIN_LENGTH) {
+            return 'Use at least ' + PASSWORD_MIN_LENGTH + ' characters for your password.';
+        }
+        if (password.length > PASSWORD_MAX_LENGTH) {
+            return 'Use no more than ' + PASSWORD_MAX_LENGTH + ' characters for your password.';
+        }
+        if (!/\p{L}/u.test(password) || !/\d/.test(password)) {
+            return 'Include at least one letter and one number in your password.';
+        }
+
+        const normalized = password.toLowerCase();
+        const common = ['password', '123456', 'qwerty', 'letmein', 'welcome', 'admin', 'unievent', 'iloveyou'];
+        if (common.some(function (word) { return normalized.indexOf(word) !== -1; })) {
+            return 'Choose a less common password that is harder to guess.';
+        }
+
+        return null;
+    }
+
+    function bytesToBase64(bytes) {
+        let binary = '';
+        bytes.forEach(function (byte) {
+            binary += String.fromCharCode(byte);
+        });
+        return btoa(binary);
+    }
+
+    function base64ToBytes(value) {
+        const binary = atob(String(value || ''));
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index++) {
+            bytes[index] = binary.charCodeAt(index);
+        }
+        return bytes;
+    }
+
+    function constantTimeEqual(first, second) {
+        if (first.length !== second.length) {
+            return false;
+        }
+        let difference = 0;
+        for (let index = 0; index < first.length; index++) {
+            difference |= first[index] ^ second[index];
+        }
+        return difference === 0;
+    }
+
+    async function derivePasswordHash(password, salt, iterations) {
+        if (!window.crypto || !window.crypto.subtle) {
+            throw new Error('Secure hashing is unavailable in this browser.');
+        }
+
+        const material = await window.crypto.subtle.importKey(
+            'raw',
+            new TextEncoder().encode(String(password)),
+            'PBKDF2',
+            false,
+            ['deriveBits']
+        );
+        const bits = await window.crypto.subtle.deriveBits(
+            {
+                name: 'PBKDF2',
+                salt: salt,
+                iterations: iterations,
+                hash: 'SHA-256'
+            },
+            material,
+            256
+        );
+        return new Uint8Array(bits);
+    }
+
+    async function createPasswordRecord(password) {
+        const salt = window.crypto.getRandomValues(new Uint8Array(16));
+        const hash = await derivePasswordHash(password, salt, PBKDF2_ITERATIONS);
+        return {
+            algorithm: 'PBKDF2-SHA256',
+            iterations: PBKDF2_ITERATIONS,
+            salt: bytesToBase64(salt),
+            hash: bytesToBase64(hash)
+        };
+    }
+
+    async function verifyPassword(password, record) {
+        if (!record || typeof record.salt !== 'string' || typeof record.hash !== 'string') {
+            return false;
+        }
+
+        try {
+            const iterations = Number(record.iterations) || PBKDF2_ITERATIONS;
+            const actual = await derivePasswordHash(password, base64ToBytes(record.salt), iterations);
+            return constantTimeEqual(actual, base64ToBytes(record.hash));
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function seededPasswordRecord(registrationNumber) {
+        const credentials = DEMO_CREDENTIALS[registrationNumber];
+        if (!credentials) {
+            return null;
+        }
+        return {
+            algorithm: 'PBKDF2-SHA256',
+            iterations: PBKDF2_ITERATIONS,
+            salt: credentials.salt,
+            hash: credentials.hash
+        };
+    }
+
     function escapeHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
             return {
@@ -339,6 +470,22 @@
             : '';
     }
 
+    function passwordFieldHtml(id, label, autocomplete, error, hint) {
+        const describedBy = error ? id + '-error' : (hint ? id + '-hint' : '');
+        const help = error
+            ? '<p class="field-error" id="' + id + '-error">' + escapeHtml(error) + '</p>'
+            : (hint ? '<p class="field-hint" id="' + id + '-hint">' + escapeHtml(hint) + '</p>' : '');
+
+        return '<div class="field">'
+            + '<label for="' + id + '">' + escapeHtml(label) + '</label>'
+            + '<div class="password-field">'
+            + '<input class="control' + (error ? ' control--error' : '') + '" type="password" id="' + id + '" name="' + id + '" autocomplete="' + escapeHtml(autocomplete) + '" minlength="' + PASSWORD_MIN_LENGTH + '" maxlength="' + PASSWORD_MAX_LENGTH + '" required' + (error ? ' aria-invalid="true"' : '') + (describedBy ? ' aria-describedby="' + describedBy + '"' : '') + '>'
+            + '<button class="password-toggle" type="button" data-action="toggle-password" data-target="' + id + '" aria-label="Show password" aria-pressed="false">' + ICON.eye + '</button>'
+            + '</div>'
+            + help
+            + '</div>';
+    }
+
     function seedEvents() {
         return EVENT_TEMPLATES.map(function (template) {
             return {
@@ -364,6 +511,7 @@
                     student_name: 'Demo Student',
                     registration_number: 'DEMO/001/2026',
                     email: 'demo.student@university.ac.ke',
+                    password: seededPasswordRecord('DEMO/001/2026'),
                     course: 'Computer Science',
                     year_of_study: 3,
                     demo: true,
@@ -374,6 +522,7 @@
                     student_name: 'Demo Leader',
                     registration_number: 'DEMO/002/2026',
                     email: 'demo.leader@university.ac.ke',
+                    password: seededPasswordRecord('DEMO/002/2026'),
                     course: 'BBIT',
                     year_of_study: 4,
                     demo: true,
@@ -439,6 +588,8 @@
     }
 
     function loadState() {
+        let securityUpgrade = false;
+
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
             if (raw) {
@@ -459,6 +610,9 @@
                     }
                     return parsed;
                 }
+                if (parsed && typeof parsed === 'object' && parsed.version !== STATE_VERSION) {
+                    securityUpgrade = true;
+                }
             }
         } catch (error) {
             storageAvailable = false;
@@ -471,6 +625,15 @@
         } catch (error) {
             storageAvailable = false;
         }
+
+        if (securityUpgrade) {
+            pendingFlash = {
+                type: 'info',
+                title: 'Security upgrade',
+                message: 'The demo was reset so password sign-in could be enabled. Use a demo account or create a new profile.'
+            };
+        }
+
         return seeded;
     }
 
@@ -683,19 +846,19 @@
         }
 
         const storageNote = storageAvailable
-            ? 'Demo data is saved in this browser only. No real student records are used.'
+            ? 'Demo data and password hashes stay in this browser only. No real student records are used.'
             : 'Browser storage is unavailable, so this demo will reset when you reload the page.';
 
         return '<div class="demo-access">'
-            + '<div class="demo-access-head"><strong>Demo accounts</strong><span>One-click sign in</span></div>'
+            + '<div class="demo-access-head"><strong>Demo accounts</strong><span>Fill the form</span></div>'
             + accounts.map(function (account) {
-                return '<button class="demo-access-account" type="button" data-action="demo-login" data-student-id="' + escapeHtml(account.id) + '">'
+                return '<button class="demo-access-account" type="button" data-action="demo-fill" data-student-id="' + escapeHtml(account.id) + '">'
                     + '<span class="demo-access-avatar" aria-hidden="true">' + escapeHtml(studentInitial(account.student_name)) + '</span>'
-                    + '<span class="demo-access-copy"><strong>' + escapeHtml(account.student_name) + '</strong><small>' + escapeHtml(account.registration_number) + ' &middot; ' + escapeHtml(account.email) + '</small></span>'
-                    + '<span class="demo-access-go">Sign in ' + ICON.arrowRight + '</span>'
+                    + '<span class="demo-access-copy"><strong>' + escapeHtml(account.student_name) + '</strong><small><span>' + escapeHtml(account.registration_number) + '</span><span class="demo-access-sep"> &middot; </span><span class="demo-access-email">' + escapeHtml(account.email) + '</span></small></span>'
+                    + '<span class="demo-access-go">Use account ' + ICON.arrowRight + '</span>'
                     + '</button>';
             }).join('')
-            + '<p class="demo-access-note">' + escapeHtml(storageNote) + '</p>'
+            + '<p class="demo-access-note">' + escapeHtml(storageNote) + ' Clicking a demo account fills its registration number and password; you still press Sign in.</p>'
             + '</div>';
     }
 
@@ -710,7 +873,7 @@
 
         setPage({
             title: 'Student sign in',
-            description: 'Sign in to the UniEvent student portal to browse university events, reserve your place, and download your entry ticket.',
+            description: 'Sign in to browse university events, manage reservations, and access your tickets.',
             bodyClass: ''
         });
         renderNav('login', null);
@@ -731,30 +894,30 @@
             + flashHtml(flash)
             + '<section class="auth-layout">'
             + '<div class="auth-copy">'
-            + '<span class="eyebrow">Student event portal</span>'
-            + '<h1>Every campus event. One student portal.</h1>'
-            + '<p class="hero-lead">Sign in to see what is happening across the university, reserve your place, and keep every entry ticket in one safe place.</p>'
+            + '<span class="eyebrow">Student access</span>'
+            + '<h1>University events and reservations</h1>'
+            + '<p class="hero-lead">Sign in to browse upcoming events, manage reservations and access your tickets.</p>'
             + '<p class="demo-intro-note">' + ICON.info + ' Live browser demo &middot; no real student data</p>'
             + '<ul class="feature-list">'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg></span><span class="feature-text"><strong>Browse every event</strong><small>Technology, sports, culture, careers and more in one lineup.</small></span></li>'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path></svg></span><span class="feature-text"><strong>Never double-book</strong><small>Events that overlap in time are automatically locked.</small></span></li>'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path><path d="M8 12h8"></path><path d="M12 8v8"></path></svg></span><span class="feature-text"><strong>Tickets on demand</strong><small>Download a polished PDF ticket as soon as you register.</small></span></li>'
+            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg></span><span class="feature-text"><strong>Event listings</strong><small>Browse events by date, category and venue.</small></span></li>'
+            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path></svg></span><span class="feature-text"><strong>Schedule checks</strong><small>Overlapping reservations are prevented.</small></span></li>'
+            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path><path d="M8 12h8"></path><path d="M12 8v8"></path></svg></span><span class="feature-text"><strong>Digital tickets</strong><small>View and download tickets for your reservations.</small></span></li>'
             + '</ul>'
             + ribbon
             + '</div>'
             + '<div class="auth-panel">'
             + '<div class="form-card auth-card">'
-            + '<div class="form-card-header"><span class="form-step">Student sign in</span><h2>Welcome back</h2><p>Use the registration number and email you signed up with.</p></div>'
+            + '<div class="form-card-header"><span class="form-step">Student sign in</span><h2>Sign in</h2><p>Enter your registration number and password.</p></div>'
             + loginAlertHtml()
             + '<form id="loginForm" novalidate>'
             + '<div class="field"><label for="registration_number">Registration number</label><input class="control" type="text" id="registration_number" name="registration_number" value="' + escapeHtml(loginValues.registration_number) + '" placeholder="e.g. DEMO/001/2026" autocomplete="username" spellcheck="false" required></div>'
-            + '<div class="field"><label for="email">Email address</label><input class="control" type="email" id="email" name="email" value="' + escapeHtml(loginValues.email) + '" placeholder="you@university.ac.ke" autocomplete="email" required></div>'
-            + '<button class="btn btn-primary btn-block" type="submit">Sign in to the portal ' + ICON.arrowRight + '</button>'
-            + '<p class="form-note">' + ICON.shield + ' Your details are only used for event planning.</p>'
+            + passwordFieldHtml('password', 'Password', 'current-password')
+            + '<button class="btn btn-primary btn-block" type="submit">Sign in ' + ICON.arrowRight + '</button>'
+            + '<p class="form-note">' + ICON.shield + ' Passwords are hashed in this browser and are never sent anywhere.</p>'
             + '</form>'
             + demoAccountsHtml()
-            + '<div class="auth-divider"><span>New to UniEvent?</span></div>'
-            + '<a class="btn btn-ghost btn-block" href="#/register">Create your student profile</a>'
+            + '<div class="auth-divider"><span>New student?</span></div>'
+            + '<a class="btn btn-ghost btn-block" href="#/register">Create student account</a>'
             + '</div>'
             + '<p class="auth-admin-link">Event organiser? <a href="#/admin">Open the admin panel</a></p>'
             + '</div>'
@@ -774,7 +937,7 @@
 
         setPage({
             title: 'Create student profile',
-            description: 'Create your UniEvent student profile to browse university events, reserve a place, and download entry tickets.',
+            description: 'Create a student account to browse university events, manage reservations, and access tickets.',
             bodyClass: ''
         });
         renderNav('register', null);
@@ -782,23 +945,25 @@
         return '<main class="container auth-main" id="main-content">'
             + '<section class="auth-layout">'
             + '<div class="auth-copy">'
-            + '<span class="eyebrow">Student profile</span>'
-            + '<h1>Your campus events start with one profile.</h1>'
-            + '<p class="hero-lead">Create your student profile once, then use it to browse every event, manage your schedule, and collect entry tickets.</p>'
+            + '<span class="eyebrow">Student account</span>'
+            + '<h1>Create your student account</h1>'
+            + '<p class="hero-lead">Register to browse university events, make reservations and access your tickets.</p>'
             + '<ul class="feature-list">'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="feature-text"><strong>One student profile</strong><small>No password to remember - your registration number and email get you in.</small></span></li>'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg></span><span class="feature-text"><strong>A clash-free schedule</strong><small>UniEvent blocks overlapping events so you never double-book.</small></span></li>'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path><path d="M8 12h8"></path><path d="M12 8v8"></path></svg></span><span class="feature-text"><strong>Tickets ready instantly</strong><small>Download a PDF entry ticket right after you reserve your spot.</small></span></li>'
+            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span><span class="feature-text"><strong>Account security</strong><small>Passwords are hashed before being stored on this device.</small></span></li>'
+            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg></span><span class="feature-text"><strong>Schedule management</strong><small>Overlapping event reservations are prevented.</small></span></li>'
+            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path><path d="M8 12h8"></path><path d="M12 8v8"></path></svg></span><span class="feature-text"><strong>Digital tickets</strong><small>View and download tickets for your reservations.</small></span></li>'
             + '</ul>'
             + '</div>'
             + '<div class="auth-panel">'
             + '<div class="form-card auth-card">'
-            + '<div class="form-card-header"><span class="form-step">New student</span><h2>Create your profile</h2><p>Tell us who you are. All fields are required.</p></div>'
+            + '<div class="form-card-header"><span class="form-step">Student registration</span><h2>Create your profile</h2><p>Complete all fields to create your account.</p></div>'
             + formAlertHtml(errors)
             + '<form id="registerForm" novalidate>'
             + '<div class="field"><label for="student_name">Full name</label><input class="' + controlClass(errors, 'student_name') + '" type="text" id="student_name" name="student_name" value="' + escapeHtml(values.student_name) + '" placeholder="e.g. Jane Wanjiku" autocomplete="name" maxlength="100" required' + ariaInvalid(errors, 'student_name') + '>' + fieldError(errors, 'student_name') + '</div>'
             + '<div class="field"><label for="registration_number">Registration number</label><input class="' + controlClass(errors, 'registration_number') + '" type="text" id="registration_number" name="registration_number" value="' + escapeHtml(values.registration_number) + '" placeholder="e.g. BBIT/001/2024" autocomplete="username" spellcheck="false" maxlength="30" required' + ariaInvalid(errors, 'registration_number') + '>' + fieldError(errors, 'registration_number') + '</div>'
             + '<div class="field"><label for="email">Email address</label><input class="' + controlClass(errors, 'email') + '" type="email" id="email" name="email" value="' + escapeHtml(values.email) + '" placeholder="you@university.ac.ke" autocomplete="email" maxlength="100" required' + ariaInvalid(errors, 'email') + '>' + fieldError(errors, 'email') + '</div>'
+            + passwordFieldHtml('password', 'Password', 'new-password', errors.password || null, 'At least 12 characters, including a letter and a number.')
+            + passwordFieldHtml('password_confirm', 'Confirm password', 'new-password', errors.password_confirm || null)
             + '<div class="field-row">'
             + '<div class="field"><label for="course">Course</label><select class="' + controlClass(errors, 'course') + '" id="course" name="course" required' + ariaInvalid(errors, 'course') + '><option value="" disabled' + (values.course === '' ? ' selected' : '') + '>Select course</option>' + COURSES.map(function (course) {
                 return '<option value="' + escapeHtml(course) + '"' + (values.course === course ? ' selected' : '') + '>' + escapeHtml(course) + '</option>';
@@ -807,10 +972,10 @@
                 return '<option value="' + escapeHtml(year) + '"' + (String(values.year_of_study) === year ? ' selected' : '') + '>Year ' + escapeHtml(year) + '</option>';
             }).join('') + '</select>' + fieldError(errors, 'year_of_study') + '</div>'
             + '</div>'
-            + '<button class="btn btn-primary btn-block" type="submit">Create my profile ' + ICON.arrowRight + '</button>'
-            + '<p class="form-note">' + ICON.shield + ' You can use these details to sign in at any time.</p>'
+            + '<button class="btn btn-primary btn-block" type="submit">Create account ' + ICON.arrowRight + '</button>'
+            + '<p class="form-note">' + ICON.shield + ' Your password is hashed with PBKDF2 before it is stored.</p>'
             + '</form>'
-            + '<div class="auth-divider"><span>Already have a profile?</span></div>'
+            + '<div class="auth-divider"><span>Already registered?</span></div>'
             + '<a class="btn btn-ghost btn-block" href="#/login">Sign in instead</a>'
             + '</div>'
             + '</div>'
@@ -909,12 +1074,11 @@
         const nextRegistration = registrations.find(function (registration) {
             return eventEndMs(registration.event) >= now;
         }) || null;
-        const firstName = studentFirstName(student.student_name);
         const initial = studentInitial(student.student_name);
 
         setPage({
             title: 'Events',
-            description: 'Browse every upcoming event at your university, reserve your place, and download your entry ticket.',
+            description: 'Browse upcoming university events, manage reservations, and access your tickets.',
             bodyClass: 'portal-page'
         });
         renderNav('dashboard', student);
@@ -945,11 +1109,11 @@
         return '<main class="container portal-main" id="main-content">'
             + flashHtml(flash)
             + '<section class="portal-welcome">'
-            + '<div class="welcome-copy"><span class="eyebrow">Student portal</span><h1>Hello, ' + escapeHtml(firstName) + '.</h1><p class="page-subtitle">Everything happening on campus is right here. Pick what excites you - UniEvent will keep your schedule clash-free and your tickets ready.</p></div>'
+            + '<div class="welcome-copy"><span class="eyebrow">Student portal</span><h1>Upcoming events</h1><p class="page-subtitle">Browse university events and manage your reservations and tickets.</p></div>'
             + '<div class="student-chip"><span class="student-avatar" aria-hidden="true">' + escapeHtml(initial) + '</span><span class="student-chip-copy"><strong>' + escapeHtml(student.student_name) + '</strong><small>' + escapeHtml(student.registration_number) + ' &middot; ' + escapeHtml(formatYear(student.year_of_study)) + '</small></span></div>'
             + '</section>'
             + '<section class="stats-grid" aria-label="Your portal summary">'
-            + '<article class="stat-card"><span class="stat-icon stat-icon--purple" aria-hidden="true">' + ICON.calendar + '</span><span class="stat-copy"><span class="stat-value">' + upcoming.length + '</span><span class="stat-label">' + upcomingLabel + '</span><span class="stat-detail">Across your campus</span></span></article>'
+            + '<article class="stat-card"><span class="stat-icon stat-icon--purple" aria-hidden="true">' + ICON.calendar + '</span><span class="stat-copy"><span class="stat-value">' + upcoming.length + '</span><span class="stat-label">' + upcomingLabel + '</span><span class="stat-detail">Available to students</span></span></article>'
             + '<article class="stat-card"><span class="stat-icon stat-icon--orange" aria-hidden="true">' + ICON.ticket + '</span><span class="stat-copy"><span class="stat-value">' + registrations.length + '</span><span class="stat-label">' + ticketLabel + '</span><span class="stat-detail">View or download anytime</span></span></article>'
             + '<article class="stat-card"><span class="stat-icon stat-icon--green" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"></path><path d="m16.2 7.8 2.9-2.9"></path><path d="M18 12h4"></path><path d="M12 22a7 7 0 0 0 7-7c0-4-7-11-7-11S5 11 5 15a7 7 0 0 0 7 7Z"></path></svg></span><span class="stat-copy"><span class="stat-value">' + nextDate + '</span><span class="stat-label">Next event</span><span class="stat-detail">' + escapeHtml(nextDetail) + '</span></span></article>'
             + '</section>'
@@ -965,7 +1129,7 @@
             + '</section>'
             + '<section class="sidebar-card sidebar-card--soft">'
             + '<span class="sidebar-icon" aria-hidden="true">' + ICON.shield + '</span>'
-            + '<h2>One event at a time</h2><p>If two events overlap, UniEvent locks the second one automatically so your schedule never double-books.</p>'
+            + '<h2>Schedule conflicts</h2><p>Reservations for events that overlap cannot be held at the same time.</p>'
             + '<p class="demo-side-note">' + ICON.info + ' Demo data stays in this browser. <button class="demo-link-button" type="button" data-action="reset-demo">Reset demo</button></p>'
             + '</section>'
             + '</aside>'
@@ -1121,7 +1285,7 @@
         return '<main class="container admin-main" id="main-content">'
             + flashHtml(flash)
             + '<div class="admin-heading">'
-            + '<div class="admin-intro"><span class="eyebrow">Admin overview</span><h1>Event operations at a glance.</h1><p class="page-subtitle">Students, events and issued tickets across the UniEvent portal, all in one place.</p></div>'
+            + '<div class="admin-intro"><span class="eyebrow">Admin overview</span><h1>Event administration</h1><p class="page-subtitle">Manage student records, published events and issued tickets.</p></div>'
             + '<div class="admin-heading-actions demo-admin-actions">'
             + '<button class="btn btn-ghost btn-sm" type="button" data-action="reset-demo">' + ICON.refresh + ' Reset demo data</button>'
             + '<a class="btn btn-ghost btn-sm" href="' + portalHref + '">' + portalLabel + ' ' + ICON.arrowRight + '</a>'
@@ -1197,7 +1361,7 @@
             state.sessionStudentId = null;
             saveState();
             loginError = null;
-            loginValues = { registration_number: '', email: '' };
+            loginValues = { registration_number: '' };
             registerValues = null;
             registerErrors = {};
             pendingFlash = {
@@ -1221,11 +1385,11 @@
 
         if ((route === 'dashboard' || route === 'ticket') && !student) {
             loginError = null;
-            loginValues = { registration_number: '', email: '' };
+            loginValues = { registration_number: '' };
             pendingFlash = {
                 type: 'info',
                 title: 'Please sign in',
-                message: 'Sign in with your registration number and email to browse events and open your tickets.'
+                message: 'Sign in with your registration number and password to browse events and open your tickets.'
             };
             history.replaceState(null, '', '#/login');
             route = 'login';
@@ -1235,7 +1399,7 @@
 
         if (route !== 'login') {
             loginError = null;
-            loginValues = { registration_number: '', email: '' };
+            loginValues = { registration_number: '' };
         }
         if (route !== 'register') {
             registerValues = null;
@@ -1532,25 +1696,24 @@
         location.hash = hash;
     }
 
-    function handleLogin(registrationNumber, email) {
+    async function handleLogin(registrationNumber, password) {
         const registration = String(registrationNumber || '').trim();
-        const address = String(email || '').trim();
+        const suppliedPassword = String(password || '');
         const messages = [];
 
-        if (!registration || !address) {
-            messages.push('Enter both your registration number and email address.');
-        } else if (!isValidEmail(address)) {
-            messages.push('Enter the email address linked to your student profile.');
+        if (!registration || !suppliedPassword) {
+            messages.push('Enter both your registration number and password.');
         }
 
         let student = null;
         if (!messages.length) {
             student = state.students.find(function (item) {
-                return item.registration_number.toLowerCase() === registration.toLowerCase()
-                    && item.email.toLowerCase() === address.toLowerCase();
+                return item.registration_number.toLowerCase() === registration.toLowerCase();
             });
-            if (!student) {
-                messages.push('We could not find that profile. Check your registration number and email, or create a student profile if you are new.');
+            const passwordValid = student ? await verifyPassword(suppliedPassword, student.password) : false;
+
+            if (!student || !passwordValid) {
+                messages.push('Incorrect registration number or password. Check your details and try again.');
             }
         }
 
@@ -1560,8 +1723,7 @@
                 messages: messages
             };
             loginValues = {
-                registration_number: registration,
-                email: address
+                registration_number: registration
             };
             render();
             return;
@@ -1570,21 +1732,22 @@
         state.sessionStudentId = student.id;
         saveState();
         loginError = null;
-        loginValues = { registration_number: '', email: '' };
+        loginValues = { registration_number: '' };
         pendingFlash = {
             type: 'success',
             title: 'Welcome back, ' + studentFirstName(student.student_name) + '.',
-            message: 'Browse the event lineup and reserve your next campus experience.'
+            message: 'You are signed in.'
         };
         navigate('#/dashboard');
     }
 
-    function handleDemoLogin(studentId) {
+    function fillDemoAccount(studentId) {
         const student = state.students.find(function (item) {
             return item.id === Number(studentId) && item.demo;
         });
+        const credentials = student ? DEMO_CREDENTIALS[student.registration_number] : null;
 
-        if (!student) {
+        if (!student || !credentials) {
             pendingFlash = {
                 type: 'error',
                 title: 'Demo account unavailable',
@@ -1594,19 +1757,23 @@
             return;
         }
 
-        state.sessionStudentId = student.id;
-        saveState();
         loginError = null;
-        loginValues = { registration_number: '', email: '' };
-        pendingFlash = {
-            type: 'success',
-            title: 'Welcome back, ' + studentFirstName(student.student_name) + '.',
-            message: 'Browse the event lineup and reserve your next campus experience.'
-        };
-        navigate('#/dashboard');
+        loginValues = { registration_number: student.registration_number };
+        render();
+
+        const registrationInput = document.getElementById('registration_number');
+        const passwordInput = document.getElementById('password');
+
+        if (registrationInput) {
+            registrationInput.value = student.registration_number;
+        }
+        if (passwordInput) {
+            passwordInput.value = credentials.password;
+            passwordInput.focus();
+        }
     }
 
-    function handleRegister(data) {
+    async function handleRegister(data) {
         const values = {
             student_name: String(data.student_name || '').trim(),
             registration_number: String(data.registration_number || '').trim(),
@@ -1614,6 +1781,8 @@
             course: String(data.course || '').trim(),
             year_of_study: String(data.year_of_study || '').trim()
         };
+        const password = String(data.password || '');
+        const passwordConfirm = String(data.password_confirm || '');
         const errors = {};
 
         if (values.student_name === '') {
@@ -1634,6 +1803,21 @@
             errors.email = 'Enter your email address.';
         } else if (!isValidEmail(values.email)) {
             errors.email = 'Enter a valid email address, for example name@university.ac.ke.';
+        }
+
+        if (password === '') {
+            errors.password = 'Choose a password for your profile.';
+        } else {
+            const passwordError = passwordPolicyError(password);
+            if (passwordError) {
+                errors.password = passwordError;
+            }
+        }
+
+        if (passwordConfirm === '') {
+            errors.password_confirm = 'Confirm your password.';
+        } else if (password !== passwordConfirm) {
+            errors.password_confirm = 'The two passwords do not match.';
         }
 
         if (COURSES.indexOf(values.course) === -1) {
@@ -1663,11 +1847,24 @@
             return;
         }
 
+        let passwordRecord;
+        try {
+            passwordRecord = await createPasswordRecord(password);
+        } catch (error) {
+            registerValues = values;
+            registerErrors = {
+                form: 'We could not secure your password in this browser. Please try again.'
+            };
+            render();
+            return;
+        }
+
         const student = {
             id: nextId(state.students),
             student_name: values.student_name,
             registration_number: values.registration_number,
             email: values.email,
+            password: passwordRecord,
             course: values.course,
             year_of_study: Number(values.year_of_study),
             demo: false,
@@ -1682,7 +1879,7 @@
         pendingFlash = {
             type: 'success',
             title: 'Your profile is ready, ' + studentFirstName(student.student_name) + '.',
-            message: 'Browse the event lineup, reserve a place, and download your ticket instantly.'
+            message: 'Your student account has been created.'
         };
         navigate('#/dashboard');
     }
@@ -1701,7 +1898,7 @@
         state = createSeedState();
         saveState();
         loginError = null;
-        loginValues = { registration_number: '', email: '' };
+        loginValues = { registration_number: '' };
         registerValues = null;
         registerErrors = {};
         pendingFlash = {
@@ -1854,9 +2051,22 @@
         const actionElement = event.target.closest('[data-action]');
         if (actionElement) {
             const action = actionElement.getAttribute('data-action');
-            if (action === 'demo-login') {
+            if (action === 'demo-fill') {
                 event.preventDefault();
-                handleDemoLogin(actionElement.getAttribute('data-student-id'));
+                fillDemoAccount(actionElement.getAttribute('data-student-id'));
+                return;
+            }
+            if (action === 'toggle-password') {
+                event.preventDefault();
+                const targetId = actionElement.getAttribute('data-target') || '';
+                const input = document.getElementById(targetId);
+                if (input) {
+                    const showPassword = input.type === 'password';
+                    input.type = showPassword ? 'text' : 'password';
+                    actionElement.setAttribute('aria-pressed', showPassword ? 'true' : 'false');
+                    actionElement.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+                    input.focus();
+                }
                 return;
             }
             if (action === 'reserve') {
@@ -1901,7 +2111,17 @@
         }
     });
 
-    document.addEventListener('submit', function (event) {
+    function setFormBusy(form, label) {
+        const button = form.querySelector('button[type="submit"]');
+        if (!button) {
+            return;
+        }
+        button.disabled = true;
+        button.classList.add('is-loading');
+        button.textContent = label;
+    }
+
+    document.addEventListener('submit', async function (event) {
         const form = event.target;
         if (!(form instanceof HTMLFormElement)) {
             return;
@@ -1909,18 +2129,30 @@
 
         if (form.id === 'loginForm') {
             event.preventDefault();
+            if (form.dataset.busy === '1') {
+                return;
+            }
+            form.dataset.busy = '1';
             const data = new FormData(form);
-            handleLogin(data.get('registration_number'), data.get('email'));
+            setFormBusy(form, 'Checking password...');
+            await handleLogin(data.get('registration_number'), data.get('password'));
             return;
         }
 
         if (form.id === 'registerForm') {
             event.preventDefault();
+            if (form.dataset.busy === '1') {
+                return;
+            }
+            form.dataset.busy = '1';
             const data = new FormData(form);
-            handleRegister({
+            setFormBusy(form, 'Creating profile...');
+            await handleRegister({
                 student_name: data.get('student_name'),
                 registration_number: data.get('registration_number'),
                 email: data.get('email'),
+                password: data.get('password'),
+                password_confirm: data.get('password_confirm'),
                 course: data.get('course'),
                 year_of_study: data.get('year_of_study')
             });

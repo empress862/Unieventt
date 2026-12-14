@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS students (
     student_name VARCHAR(100) NOT NULL,
     registration_number VARCHAR(30) NOT NULL,
     email VARCHAR(100) NOT NULL,
+    password_hash VARCHAR(255) DEFAULT NULL,
     course VARCHAR(100) NOT NULL,
     year_of_study INT(11) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -19,6 +20,26 @@ CREATE TABLE IF NOT EXISTS students (
     UNIQUE KEY uq_student_registration (registration_number),
     KEY idx_student_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Upgrade older installations without losing student profiles.
+-- Profiles created before passwords were added keep a NULL hash and must set a password before signing in.
+SET @password_hash_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 'students'
+      AND column_name = 'password_hash'
+);
+
+SET @add_password_hash := IF(
+    @password_hash_exists = 0,
+    'ALTER TABLE students ADD COLUMN password_hash VARCHAR(255) DEFAULT NULL AFTER email',
+    'SELECT 1'
+);
+
+PREPARE add_password_hash_stmt FROM @add_password_hash;
+EXECUTE add_password_hash_stmt;
+DEALLOCATE PREPARE add_password_hash_stmt;
 
 CREATE TABLE IF NOT EXISTS events (
     id INT(11) NOT NULL AUTO_INCREMENT,
@@ -45,6 +66,18 @@ CREATE TABLE IF NOT EXISTS event_registrations (
     UNIQUE KEY uq_student_event (student_id, event_id),
     CONSTRAINT fk_registration_student FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
     CONSTRAINT fk_registration_event FOREIGN KEY (event_id) REFERENCES events (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Failed sign-in and password-setup attempts used for rate limiting.
+CREATE TABLE IF NOT EXISTS auth_attempts (
+    id INT(11) NOT NULL AUTO_INCREMENT,
+    context VARCHAR(20) NOT NULL,
+    registration_number VARCHAR(30) NOT NULL,
+    ip_address VARBINARY(16) NOT NULL,
+    attempted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_auth_attempt_registration (context, registration_number, attempted_at),
+    KEY idx_auth_attempt_ip (context, ip_address, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Five upcoming mock events for the campus portal.

@@ -72,7 +72,7 @@ $initial = strtoupper(substr($firstName, 0, 1));
 
 page_start(
     'Events',
-    'Browse every upcoming event at your university, reserve your place, and download your entry ticket.',
+    'Browse upcoming university events, manage reservations, and access your tickets.',
     [
         ['label' => 'My tickets', 'href' => 'dashboard.php#my-tickets'],
         ['label' => 'Admin', 'href' => 'admin.php'],
@@ -88,8 +88,8 @@ page_start(
     <section class="portal-welcome">
         <div class="welcome-copy">
             <span class="eyebrow">Student portal</span>
-            <h1>Hello, <?= e($firstName) ?>.</h1>
-            <p class="page-subtitle">Everything happening on campus is right here. Pick what excites you - UniEvent will keep your schedule clash-free and your tickets ready.</p>
+            <h1>Upcoming events</h1>
+            <p class="page-subtitle">Browse university events and manage your reservations and tickets.</p>
         </div>
 
         <div class="student-chip">
@@ -114,7 +114,7 @@ page_start(
             <span class="stat-copy">
                 <span class="stat-value"><?= count($upcomingEvents) ?></span>
                 <span class="stat-label">Upcoming <?= count($upcomingEvents) === 1 ? 'event' : 'events' ?></span>
-                <span class="stat-detail">Across your campus</span>
+                <span class="stat-detail">Available to students</span>
             </span>
         </article>
 
@@ -333,7 +333,7 @@ page_start(
                     </svg>
                 </span>
                 <h2>One event at a time</h2>
-                <p>If two events overlap, UniEvent locks the second one automatically so your schedule never double-books.</p>
+                <p>Reservations for events that overlap cannot be held at the same time.</p>
             </section>
         </aside>
     </div>

@@ -249,6 +249,11 @@
         padding: 8px 9px;
     }
 
+    .demo-access-email,
+    .demo-access-sep {
+        display: none;
+    }
+
     .demo-access-go {
         font-size: 0.62rem;
     }

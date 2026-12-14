@@ -7,17 +7,21 @@ UniEvent is a university event portal where students create a profile, sign in, 
 The full PHP/MySQL portal lives in this repository, but Vercel serves static files only. A browser-local version of the same experience is deployed for quick review:
 
 - **Live demo:** <https://unievent-five.vercel.app>
-- **Demo Student:** `DEMO/001/2026` / `demo.student@university.ac.ke`
-- **Demo Leader:** `DEMO/002/2026` / `demo.leader@university.ac.ke`
+- **Demo Student:** `DEMO/001/2026` / `Campus#Student2026`
+- **Demo Leader:** `DEMO/002/2026` / `Campus#Leader2026`
 
-The demo runs entirely in the browser and saves its state in `localStorage` under `unievent-demo-v1`. It contains fictional student records only. Any profile, reservation, or ticket created there stays on that device and never reaches the PHP app or a database. Use **Reset demo** in the dashboard sidebar or **Reset demo data** on the admin page to restore the seeded accounts, events, and reservations.
+The demo runs entirely in the browser and saves its state in `localStorage` under `unievent-demo-v1`. It contains fictional student records only. Passwords are salted and hashed with PBKDF2-SHA256 using the browser's Web Crypto API before being saved; this is a client-side demonstration of password sign-in, not production authentication. Any profile, reservation, or ticket created there stays on that device and never reaches the PHP app or a database. Use **Reset demo** in the dashboard sidebar or **Reset demo data** on the admin page to restore the seeded accounts, events, and reservations.
+
+Older demo state from before passwords were added is reset automatically on first load, with a security-upgrade notice.
 
 Because Vercel cannot execute PHP, the deployment publishes only the static demo, the shared design system, and a root redirect. `vercel.json` sends `/` to `/demo/`, and `.vercelignore` keeps PHP sources, `lib/`, `database.sql`, and local documentation out of the deployment. Host the PHP app on PHP-capable hosting for the real, database-backed portal.
 
 ## Features
 
-- Student profile creation with server-side validation and duplicate detection.
-- Passwordless student sign-in using registration number and email.
+- Student profile creation with server-side validation, duplicate detection, and password confirmation.
+- Password sign-in using registration number and password, with secure hashing and generic error messages.
+- Password policy requiring 12 to 200 characters, at least one letter and one number, and rejection of common password substrings. Argon2id is used when available; bcrypt-only servers enforce its 72-byte input limit.
+- Sign-in throttling after repeated failed attempts, plus password rehashing when PHP's default algorithm changes.
 - Dashboard listing every university event with date, time, venue, category, and live availability.
 - Five seeded mock events, including two that deliberately overlap.
 - Server-side clash prevention: overlapping events cannot both be reserved.
@@ -25,17 +29,21 @@ Because Vercel cannot execute PHP, the deployment publishes only the static demo
 - Native PDF ticket download plus a print-friendly ticket page.
 - Admin overview of student profiles, the event lineup, reservation counts, and issued tickets.
 - Responsive purple/orange design for desktop and mobile.
-- CSRF protection, prepared SQL statements, escaped output, and session hardening.
+- CSRF protection, prepared SQL statements, escaped output, security headers, and session hardening.
 
 ## Student Flow
 
 1. Open the portal and choose **Create your student profile**.
-2. Enter your name, registration number, email, course, and year of study.
+2. Enter your name, registration number, email, course, year of study, and a password (at least 12 characters with a letter and a number). Confirm the password, then create the profile.
 3. Once signed in, browse all events on the dashboard.
 4. Select **Reserve spot** on an event. If it overlaps an event you already booked, the reservation is blocked and the clash is explained.
 5. After a successful reservation, view the ticket and choose **Download PDF ticket** or **Print ticket**.
 
-A student who returns later can sign in again with the same registration number and email.
+A student who returns later signs in again with the same registration number and password. Passwords are stored only as one-way hashes; UniEvent does not store or display the original password.
+
+### Existing Profiles Without a Password
+
+Profiles created before password sign-in was introduced keep their data but have no password hash. Those students must open **Set your password** on the sign-in page (`set_password.php`), verify their registration number and email address, and choose a password once. After that they sign in normally with their password, and their existing reservations and tickets remain intact.
 
 ## Mock Events
 
@@ -67,7 +75,7 @@ The first two events overlap on purpose, so the one-event-at-a-time rule can be 
    ```bash
    mysql -u root -p < database.sql
    ```
-   The script creates the `university_events` database, tables, and mock events. It is safe to import more than once.
+   The script creates the `university_events` database, tables, and mock events. It is safe to import more than once. On an existing installation it adds the `password_hash` column and `auth_attempts` table without deleting student profiles.
 4. Start Apache and MySQL, then open:
    ```text
    http://localhost/UniEvent/
@@ -85,14 +93,15 @@ Then open `http://127.0.0.1:8000/` for the PHP portal or `http://127.0.0.1:8000/
 
 The Vercel project is connected to the `main` branch of the GitHub repository and redeploys automatically on every push. The static demo mirrors the main portal flow without PHP or MySQL:
 
-- Sign in with either demo account, use one-click demo sign-in, or create a new browser-local profile.
+- Sign in with either demo account and its password, click a demo account card to fill the form, or create a new browser-local profile with a password.
+- New demo profiles are validated with the same 12-character password policy. Passwords are salted and hashed with PBKDF2-SHA256 (210,000 iterations) through Web Crypto before being stored in `localStorage`; plain-text passwords are never saved. Sign-in compares derived hashes in constant time. Because the code and data live in the browser, this demonstrates secure password handling but cannot provide real server-side access control.
 - Browse the five upcoming events; Tech Innovators Summit and Entrepreneurship Bootcamp overlap on purpose.
 - Reserve events with the same one-event-at-a-time clash blocking as the PHP portal.
 - View a ticket, print it, or download a self-contained PDF generated in JavaScript.
 - Open the read-only admin overview with totals, the event lineup, current reservation counts, and recent reservations.
 - Reset the demo to restore the seeded accounts, events, and reservations.
 
-Seeded demo state: Demo Student holds a ticket for Tech Innovators Summit, and Demo Leader holds one for Campus Sports Day. Signing in as Demo Student therefore shows Entrepreneurship Bootcamp locked by a clash straight away.
+Seeded demo state: Demo Student (`DEMO/001/2026` / `Campus#Student2026`) holds a ticket for Tech Innovators Summit, and Demo Leader (`DEMO/002/2026` / `Campus#Leader2026`) holds one for Campus Sports Day. Signing in as Demo Student therefore shows Entrepreneurship Bootcamp locked by a clash straight away.
 
 To test the Vercel routing locally, run the PHP built-in server from the project folder and open `http://127.0.0.1:8000/index.html`; that fallback page redirects to `./demo/`. Vercel itself applies the redirects in `vercel.json`.
 
@@ -101,8 +110,9 @@ To test the Vercel routing locally, run the PHP built-in server from the project
 ```text
 UniEvent/
 |-- index.php              Student sign-in page
-|-- login.php              Sign-in handler
+|-- login.php              Sign-in handler with password verification and throttling
 |-- register.php           Student profile creation
+|-- set_password.php       One-time password setup for older profiles
 |-- dashboard.php          Event lineup, clash states, and ticket sidebar
 |-- enroll.php             Reservation and clash enforcement
 |-- ticket.php             Ticket preview, print view, and PDF download
@@ -112,11 +122,11 @@ UniEvent/
 |-- lib/ticket_pdf.php     Self-contained PDF ticket generator
 |-- database.sql           Schema, mock events, and legacy data migration
 |-- style.css              Portal design system and responsive/print styles
-|-- script.js              Enrollment dialog and print action
+|-- script.js              Enrollment dialog, password visibility, and print action
 |-- db_connect.example.php Database connection template
 |-- demo/
 |   |-- index.html         Static demo shell
-|   |-- app.js             Demo state, routing, clash logic, and PDF generator
+|   |-- app.js             Demo state, PBKDF2 password flow, routing, clash logic, and PDF generator
 |   `-- demo.css           Demo-only UI additions
 |-- index.html             Root redirect fallback for static hosting
 |-- vercel.json            Vercel redirects from / and /demo to /demo/
@@ -125,24 +135,26 @@ UniEvent/
 
 ## Database Notes
 
-The portal uses three tables:
+The portal uses four tables:
 
-- `students` - one row per student profile.
+- `students` - one row per student profile, including the `password_hash` column (NULL only for older profiles that have not set a password yet).
 - `events` - the published event lineup.
 - `event_registrations` - reservations, unique per student and event, each with a ticket code.
+- `auth_attempts` - failed sign-in and password-setup attempts used for rate limiting.
 
-If an older installation has a `registrations` table, `database.sql` copies those student profiles into `students` without deleting the legacy table or its data. Existing profiles can sign in with the same registration number and email.
+If an older installation has a `registrations` table, `database.sql` copies those student profiles into `students` without deleting the legacy table or its data. Migrated and other older profiles keep their reservations, receive a NULL `password_hash`, and set a password once through `set_password.php` before signing in.
 
 ## Security and Production Notes
 
 This project is a university practical/demo build. Before using it in production:
 
 - Add authentication for the admin area. `admin.php` is currently public.
-- Replace passwordless sign-in with a verified authentication method (password hashing, university SSO, or email magic links).
-- Serve the site over HTTPS and review session/cookie settings for your host.
-- Add rate limiting and audit logging for sign-in and reservation attempts.
-- Consider verification that the email address belongs to the student.
-- Keep the public static demo separate from real student data. It runs entirely in the browser and does not authenticate against the PHP portal.
+- Implement a verified account-recovery flow (for example, email-based password reset) and verify that email addresses belong to the student. The one-time password setup page relies on matching a registration number and email already on file.
+- Serve the site over HTTPS and review session/cookie settings for your host. Secure cookies and HSTS are enabled automatically when PHP detects HTTPS.
+- Review rate-limit thresholds for your environment. The portal allows 8 failed attempts per registration number or IP address in a 15-minute window for sign-in and password setup.
+- Add audit logging and monitoring for sign-in and reservation attempts.
+- Change the seeded demo accounts immediately or remove them before handling real student records.
+- Keep the public static demo separate from real student data. It runs entirely in the browser and does not authenticate against the PHP portal; its PBKDF2 password checks are a client-side demonstration, not server-enforced security.
 
 ## Technologies
 
@@ -150,4 +162,4 @@ This project is a university practical/demo build. Before using it in production
 - MySQL / MariaDB
 - HTML5, CSS3, JavaScript
 - Native PDF generation (no external PDF library)
-- Static browser demo using `localStorage`, deployed on Vercel
+- Static browser demo using `localStorage` and Web Crypto PBKDF2-SHA256, deployed on Vercel
