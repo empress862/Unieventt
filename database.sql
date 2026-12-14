@@ -11,5 +11,6 @@ CREATE TABLE IF NOT EXISTS registrations (
     year_of_study INT(11),
     event_category VARCHAR(50),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_registration_number (registration_number)
 );

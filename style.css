@@ -21,9 +21,11 @@ h2 {
 form {
     background-color: white;
     width: 400px;
+    max-width: 100%;
     padding: 25px;
     margin: 30px auto;
     border-radius: 12px;
+    box-sizing: border-box;
 }
 input, select {
     width: 100%;
