@@ -1,48 +1,91 @@
-const form = document.getElementById('registrationForm');
-const dialog = document.getElementById('confirmDialog');
-const confirmButton = document.getElementById('confirmRegistration');
-const cancelButton = document.getElementById('cancelRegistration');
+const enrollmentForms = document.querySelectorAll('.js-enroll-form');
+const enrollmentDialog = document.getElementById('enrollDialog');
 
-let confirmed = false;
+if (enrollmentForms.length && enrollmentDialog) {
+    const dialogEvent = document.getElementById('enrollDialogEvent');
+    const cancelButton = document.getElementById('cancelEnroll');
+    const confirmButton = document.getElementById('confirmEnroll');
 
-if (form && dialog && confirmButton && cancelButton) {
-    form.addEventListener('submit', function (event) {
-        if (confirmed) {
+    let activeForm = null;
+    let submitting = false;
+
+    const resetConfirmButton = () => {
+        if (!confirmButton) {
             return;
         }
 
-        event.preventDefault();
+        confirmButton.disabled = false;
+        confirmButton.classList.remove('is-loading');
+        confirmButton.textContent = 'Reserve spot';
+    };
 
-        if (!form.checkValidity()) {
-            form.reportValidity();
-            return;
-        }
+    enrollmentForms.forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            const eventTitle = form.dataset.eventTitle || 'this event';
+            const eventWhen = form.dataset.eventWhen || '';
 
-        if (typeof dialog.showModal === 'function') {
-            if (!dialog.open) {
-                dialog.showModal();
+            if (typeof enrollmentDialog.showModal !== 'function') {
+                if (!window.confirm(`Reserve your spot for ${eventTitle}?`)) {
+                    event.preventDefault();
+                }
+                return;
             }
-        } else if (window.confirm('Confirm your registration?')) {
-            confirmed = true;
+
+            event.preventDefault();
+            activeForm = form;
+
+            if (dialogEvent) {
+                dialogEvent.textContent = eventWhen;
+            }
+
+            if (!enrollmentDialog.open) {
+                enrollmentDialog.showModal();
+            }
+        });
+    });
+
+    if (confirmButton) {
+        confirmButton.addEventListener('click', () => {
+            if (!activeForm) {
+                return;
+            }
+
+            const form = activeForm;
+            submitting = true;
+            confirmButton.disabled = true;
+            confirmButton.classList.add('is-loading');
+            confirmButton.textContent = 'Reserving...';
+            enrollmentDialog.close();
             form.submit();
+        });
+    }
+
+    if (cancelButton) {
+        cancelButton.addEventListener('click', () => {
+            enrollmentDialog.close();
+        });
+    }
+
+    enrollmentDialog.addEventListener('click', (event) => {
+        if (event.target === enrollmentDialog) {
+            enrollmentDialog.close();
         }
     });
 
-    confirmButton.addEventListener('click', function () {
-        confirmed = true;
-        confirmButton.disabled = true;
-        confirmButton.textContent = 'Registering...';
-        dialog.close();
-        form.submit();
-    });
-
-    cancelButton.addEventListener('click', function () {
-        dialog.close();
-    });
-
-    dialog.addEventListener('click', function (event) {
-        if (event.target === dialog) {
-            dialog.close();
+    enrollmentDialog.addEventListener('close', () => {
+        if (submitting) {
+            return;
         }
+
+        activeForm = null;
+        resetConfirmButton();
+    });
+}
+
+const printTicketButton = document.getElementById('printTicket');
+
+if (printTicketButton) {
+    printTicketButton.addEventListener('click', () => {
+        window.print();
     });
 }
