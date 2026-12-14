@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="UniEvent live demo: browse university events, reserve a clash-free spot, and download your entry ticket.">
+    <meta name="theme-color" content="#6a0dad">
+    <title>UniEvent | Student event portal</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" type="text/css" href="/style.css">
+    <link rel="stylesheet" type="text/css" href="/demo/demo.css">
+</head>
+<body class="demo-page">
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" id="brandLink" href="#/login" aria-label="UniEvent home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 10 12 5 2 10l10 5 10-5Z"></path>
+                        <path d="M6 12.5V16c0 1.66 2.69 3 6 3s6-1.34 6-3v-3.5"></path>
+                        <path d="M22 10v6"></path>
+                    </svg>
+                </span>
+                <span class="brand-copy">
+                    <span class="brand-name">UniEvent</span>
+                    <span class="brand-tagline">Campus events, simplified</span>
+                </span>
+            </a>
+
+            <nav class="site-nav" id="siteNav" aria-label="Main navigation"></nav>
+        </div>
+    </header>
+
+    <div id="app"></div>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>&copy; <span id="footerYear">2026</span> UniEvent. All rights reserved.</span>
+            <span class="demo-footer-note">Live browser demo &middot; data stays on this device</span>
+            <span>University Event Registration System</span>
+        </div>
+    </footer>
+
+    <dialog class="confirm-dialog" id="enrollDialog" aria-labelledby="enrollDialogTitle" aria-describedby="enrollDialogDescription">
+        <div class="dialog-body">
+            <span class="dialog-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                    <path d="M16 2v4"></path>
+                    <path d="M8 2v4"></path>
+                    <path d="M3 10h18"></path>
+                    <path d="m9 16 2 2 4-4"></path>
+                </svg>
+            </span>
+            <h2 id="enrollDialogTitle">Reserve your spot?</h2>
+            <p id="enrollDialogDescription">Please check the event details below. Your ticket will be generated immediately after you confirm.</p>
+            <div class="dialog-event" id="enrollDialogEvent"></div>
+            <div class="dialog-actions">
+                <button class="btn btn-ghost" type="button" data-action="cancel-dialog">Not yet</button>
+                <button class="btn btn-primary" type="button" data-action="confirm-reserve" id="confirmEnroll">Reserve spot</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="/demo/app.js"></script>
+</body>
+</html>

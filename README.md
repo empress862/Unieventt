@@ -2,6 +2,18 @@
 
 UniEvent is a university event portal where students create a profile, sign in, browse the campus event lineup, reserve a place, and download an entry ticket. Reservations are clash-aware: a student can only hold one event at a time when events overlap.
 
+## Live Browser Demo
+
+The full PHP/MySQL portal lives in this repository, but Vercel serves static files only. A browser-local version of the same experience is deployed for quick review:
+
+- **Live demo:** <https://unievent-five.vercel.app>
+- **Demo Student:** `DEMO/001/2026` / `demo.student@university.ac.ke`
+- **Demo Leader:** `DEMO/002/2026` / `demo.leader@university.ac.ke`
+
+The demo runs entirely in the browser and saves its state in `localStorage` under `unievent-demo-v1`. It contains fictional student records only. Any profile, reservation, or ticket created there stays on that device and never reaches the PHP app or a database. Use **Reset demo** in the dashboard sidebar or **Reset demo data** on the admin page to restore the seeded accounts, events, and reservations.
+
+Because Vercel cannot execute PHP, the deployment publishes only the static demo, the shared design system, and a root redirect. `vercel.json` sends `/` to `/demo/`, and `.vercelignore` keeps PHP sources, `lib/`, `database.sql`, and local documentation out of the deployment. Host the PHP app on PHP-capable hosting for the real, database-backed portal.
+
 ## Features
 
 - Student profile creation with server-side validation and duplicate detection.
@@ -67,7 +79,22 @@ Alternatively, run the PHP built-in server from the project folder:
 php -S 127.0.0.1:8000
 ```
 
-Then open `http://127.0.0.1:8000/`.
+Then open `http://127.0.0.1:8000/` for the PHP portal or `http://127.0.0.1:8000/demo/` for the static demo. The PHP built-in server prioritizes `index.php` when a directory is requested, so the root keeps loading the database-backed portal.
+
+## Static Demo and Vercel Deployment
+
+The Vercel project is connected to the `main` branch of the GitHub repository and redeploys automatically on every push. The static demo mirrors the main portal flow without PHP or MySQL:
+
+- Sign in with either demo account, use one-click demo sign-in, or create a new browser-local profile.
+- Browse the five upcoming events; Tech Innovators Summit and Entrepreneurship Bootcamp overlap on purpose.
+- Reserve events with the same one-event-at-a-time clash blocking as the PHP portal.
+- View a ticket, print it, or download a self-contained PDF generated in JavaScript.
+- Open the read-only admin overview with totals, the event lineup, current reservation counts, and recent reservations.
+- Reset the demo to restore the seeded accounts, events, and reservations.
+
+Seeded demo state: Demo Student holds a ticket for Tech Innovators Summit, and Demo Leader holds one for Campus Sports Day. Signing in as Demo Student therefore shows Entrepreneurship Bootcamp locked by a clash straight away.
+
+To test the Vercel routing locally, run the PHP built-in server from the project folder and open `http://127.0.0.1:8000/index.html`; that fallback page redirects to `./demo/`. Vercel itself applies the redirects in `vercel.json`.
 
 ## Project Structure
 
@@ -87,6 +114,13 @@ UniEvent/
 |-- style.css              Portal design system and responsive/print styles
 |-- script.js              Enrollment dialog and print action
 |-- db_connect.example.php Database connection template
+|-- demo/
+|   |-- index.html         Static demo shell
+|   |-- app.js             Demo state, routing, clash logic, and PDF generator
+|   `-- demo.css           Demo-only UI additions
+|-- index.html             Root redirect fallback for static hosting
+|-- vercel.json            Vercel redirects from / and /demo to /demo/
+`-- .vercelignore          Excludes PHP sources from the static deployment
 ```
 
 ## Database Notes
@@ -108,6 +142,7 @@ This project is a university practical/demo build. Before using it in production
 - Serve the site over HTTPS and review session/cookie settings for your host.
 - Add rate limiting and audit logging for sign-in and reservation attempts.
 - Consider verification that the email address belongs to the student.
+- Keep the public static demo separate from real student data. It runs entirely in the browser and does not authenticate against the PHP portal.
 
 ## Technologies
 
@@ -115,3 +150,4 @@ This project is a university practical/demo build. Before using it in production
 - MySQL / MariaDB
 - HTML5, CSS3, JavaScript
 - Native PDF generation (no external PDF library)
+- Static browser demo using `localStorage`, deployed on Vercel

@@ -1,0 +1,8 @@
+# Vercel cannot run the PHP/MySQL portal. Deploy only the static browser demo.
+*.php
+lib/
+database.sql
+script.js
+README.md
+.git/
+.gitignore
