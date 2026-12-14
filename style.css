@@ -34,7 +34,6 @@
 }
 
 html {
-    min-width: 320px;
     scroll-behavior: smooth;
 }
 
@@ -76,7 +75,7 @@ svg {
 }
 
 .container {
-    width: min(1120px, calc(100% - 48px));
+    width: min(1280px, calc(100% - 48px));
     margin-inline: auto;
 }
 
@@ -179,7 +178,7 @@ svg {
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.72);
     color: var(--purple-800);
-    font-size: 0.82rem;
+    font-size: 0.88rem;
     font-weight: 700;
     text-decoration: none;
     backdrop-filter: blur(8px);
@@ -226,7 +225,7 @@ button:focus-visible {
     border-radius: 999px;
     background: rgba(106, 13, 173, 0.08);
     color: var(--purple-700);
-    font-size: 0.7rem;
+    font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0.13em;
     text-transform: uppercase;
@@ -249,7 +248,7 @@ button:focus-visible {
     max-width: 52ch;
     margin: 0 0 26px;
     color: var(--muted);
-    font-size: clamp(0.98rem, 1.3vw, 1.08rem);
+    font-size: clamp(1.05rem, 1.4vw, 1.15rem);
     line-height: 1.7;
 }
 
@@ -257,7 +256,7 @@ button:focus-visible {
     max-width: 60ch;
     margin: 0;
     color: var(--muted);
-    font-size: 0.96rem;
+    font-size: 1.02rem;
     line-height: 1.65;
 }
 
@@ -309,7 +308,7 @@ button:focus-visible {
 
 .feature-text small {
     color: var(--muted);
-    font-size: 0.81rem;
+    font-size: 0.86rem;
     line-height: 1.5;
 }
 
@@ -353,7 +352,7 @@ button:focus-visible {
 .form-card-header h2 {
     margin: 0 0 7px;
     color: var(--purple-950);
-    font-size: 1.55rem;
+    font-size: 1.65rem;
     line-height: 1.2;
     letter-spacing: -0.03em;
 }
@@ -361,7 +360,7 @@ button:focus-visible {
 .form-card-header p {
     margin: 0;
     color: var(--muted);
-    font-size: 0.87rem;
+    font-size: 0.95rem;
     line-height: 1.55;
 }
 
@@ -379,7 +378,7 @@ button:focus-visible {
     display: block;
     margin-bottom: 7px;
     color: var(--ink-soft);
-    font-size: 0.78rem;
+    font-size: 0.86rem;
     font-weight: 700;
     letter-spacing: 0.01em;
 }
@@ -392,7 +391,7 @@ button:focus-visible {
     border-radius: 12px;
     background: #fbf9ff;
     color: var(--ink);
-    font-size: 0.92rem;
+    font-size: 0.96rem;
     line-height: 1.4;
     appearance: none;
     transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
@@ -572,8 +571,8 @@ select.control:invalid {
     justify-content: center;
     gap: 6px;
     margin: 13px 0 0;
-    color: #8d829b;
-    font-size: 0.72rem;
+    color: var(--muted);
+    font-size: 0.82rem;
     line-height: 1.4;
     text-align: center;
 }
@@ -770,9 +769,9 @@ select.control:invalid {
 
 .auth-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 480px);
     align-items: start;
-    gap: clamp(28px, 4vw, 56px);
+    gap: clamp(32px, 4vw, 60px);
 }
 
 .auth-copy {
@@ -784,9 +783,21 @@ select.control:invalid {
 .auth-copy h1 {
     margin: 20px 0 18px;
     color: var(--purple-950);
-    font-size: clamp(2.45rem, 4.4vw, 3.7rem);
+    font-size: clamp(2.6rem, 4.5vw, 3.8rem);
     line-height: 1.05;
     letter-spacing: -0.045em;
+}
+
+.auth-hero-image {
+    display: block;
+    width: 100%;
+    max-width: 700px;
+    aspect-ratio: 8 / 3;
+    margin: 0 0 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--purple-50);
+    object-fit: cover;
 }
 
 .auth-panel {
@@ -805,8 +816,8 @@ select.control:invalid {
     align-items: center;
     gap: 12px;
     margin: 22px 0 15px;
-    color: #998daa;
-    font-size: 0.68rem;
+    color: var(--muted);
+    font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -823,7 +834,7 @@ select.control:invalid {
 .auth-admin-link {
     margin: 14px 0 0;
     color: var(--muted);
-    font-size: 0.75rem;
+    font-size: 0.82rem;
     text-align: center;
 }
 
@@ -838,9 +849,10 @@ select.control:invalid {
 }
 
 .event-ribbon {
-    max-width: 540px;
-    margin-top: 30px;
-    padding: 14px 16px;
+    width: 100%;
+    max-width: 700px;
+    margin-top: 26px;
+    padding: 16px 18px;
     border: 1px solid rgba(230, 222, 243, 0.9);
     border-radius: 18px;
     background: rgba(255, 255, 255, 0.74);
@@ -856,7 +868,7 @@ select.control:invalid {
     padding-bottom: 8px;
     border-bottom: 1px solid var(--line);
     color: var(--purple-700);
-    font-size: 0.66rem;
+    font-size: 0.76rem;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -874,7 +886,7 @@ select.control:invalid {
     display: flex;
     align-items: center;
     gap: 11px;
-    padding: 9px 0;
+    padding: 11px 0;
     border-bottom: 1px dashed var(--line);
 }
 
@@ -904,9 +916,19 @@ select.control:invalid {
 
 .ribbon-date span {
     margin-top: 3px;
-    font-size: 0.54rem;
+    font-size: 0.64rem;
     font-weight: 800;
     letter-spacing: 0.05em;
+}
+
+.ribbon-image {
+    width: 88px;
+    height: 58px;
+    flex: 0 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--purple-50);
+    object-fit: cover;
 }
 
 .ribbon-body {
@@ -919,7 +941,7 @@ select.control:invalid {
 .ribbon-body strong {
     overflow: hidden;
     color: var(--ink);
-    font-size: 0.81rem;
+    font-size: 0.9rem;
     font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -928,7 +950,7 @@ select.control:invalid {
 .ribbon-body small {
     overflow: hidden;
     color: var(--muted);
-    font-size: 0.69rem;
+    font-size: 0.78rem;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -1149,6 +1171,7 @@ select.control:invalid {
 .event-card {
     display: flex;
     flex-direction: column;
+    overflow: hidden;
     min-width: 0;
     padding: 21px;
     border: 1px solid var(--line);
@@ -1157,6 +1180,18 @@ select.control:invalid {
     box-shadow: var(--shadow-sm);
     transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     animation: rise 0.45s ease both;
+}
+
+.event-card-image {
+    display: block;
+    width: calc(100% + 42px);
+    height: 168px;
+    flex: 0 0 auto;
+    margin: -21px -21px 18px;
+    border-bottom: 1px solid var(--line);
+    border-radius: 20px 20px 0 0;
+    background: var(--purple-50);
+    object-fit: cover;
 }
 
 .event-card:hover {
@@ -1231,7 +1266,7 @@ select.control:invalid {
 .event-card h3 {
     margin: 0 0 7px;
     color: var(--purple-950);
-    font-size: 1.14rem;
+    font-size: 1.22rem;
     line-height: 1.28;
     letter-spacing: -0.025em;
 }
@@ -1241,7 +1276,7 @@ select.control:invalid {
     overflow: hidden;
     margin: 0 0 15px;
     color: var(--muted);
-    font-size: 0.82rem;
+    font-size: 0.9rem;
     line-height: 1.58;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
@@ -1260,7 +1295,7 @@ select.control:invalid {
     align-items: flex-start;
     gap: 7px;
     color: var(--ink-soft);
-    font-size: 0.76rem;
+    font-size: 0.84rem;
     line-height: 1.45;
 }
 
@@ -2317,7 +2352,7 @@ tbody tr:hover {
 
     .nav-link {
         padding: 8px 10px;
-        font-size: 0.74rem;
+        font-size: 0.8rem;
     }
 
     .auth-main {
@@ -2334,12 +2369,12 @@ tbody tr:hover {
 
     .auth-copy h1 {
         margin-top: 16px;
-        font-size: clamp(2.05rem, 10vw, 2.7rem);
+        font-size: clamp(2.1rem, 9.5vw, 2.9rem);
     }
 
     .hero-lead {
         margin-bottom: 22px;
-        font-size: 0.94rem;
+        font-size: 1rem;
     }
 
     .feature-list {
@@ -2351,12 +2386,17 @@ tbody tr:hover {
     }
 
     .feature-text small {
-        font-size: 0.78rem;
+        font-size: 0.82rem;
     }
 
     .event-ribbon {
         margin-top: 22px;
         padding: 12px 13px;
+    }
+
+    .ribbon-image {
+        width: 68px;
+        height: 48px;
     }
 
     .form-card {
@@ -2416,6 +2456,13 @@ tbody tr:hover {
     .event-card {
         padding: 18px;
         border-radius: 18px;
+    }
+
+    .event-card-image {
+        width: calc(100% + 36px);
+        height: 148px;
+        margin: -18px -18px 16px;
+        border-radius: 18px 18px 0 0;
     }
 
     .event-card h3 {

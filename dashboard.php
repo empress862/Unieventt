@@ -170,6 +170,7 @@ page_start(
                         $conflict = $conflicts[$eventId] ?? null;
                         $eventEnd = strtotime($event['event_date'] . ' ' . $event['end_time']);
                         $isPast = $eventEnd !== false && $eventEnd < $now;
+                        $artwork = event_artwork_key($event['category']);
                         $cardClasses = ['event-card'];
                         if ($registration) {
                             $cardClasses[] = 'is-registered';
@@ -182,6 +183,7 @@ page_start(
                         }
                         ?>
                         <article class="<?= e(implode(' ', $cardClasses)) ?>" aria-labelledby="event-title-<?= $eventId ?>">
+                            <img class="event-card-image" src="assets/events/<?= e($artwork) ?>.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">
                             <div class="event-card-top">
                                 <div class="date-badge" aria-label="<?= e(format_event_date($event['event_date'], 'l, j F Y')) ?>">
                                     <span class="date-day"><?= e(format_event_date($event['event_date'], 'd')) ?></span>

@@ -387,6 +387,13 @@ function category_class(string $category): string
     return $classes[strtolower(trim($category))] ?? 'tag--neutral';
 }
 
+function event_artwork_key(string $category): string
+{
+    $key = str_replace('tag--', '', category_class($category));
+
+    return $key === 'neutral' ? 'campus' : $key;
+}
+
 function generate_ticket_code(): string
 {
     return 'UE-' . strtoupper(bin2hex(random_bytes(5)));

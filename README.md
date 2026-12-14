@@ -29,6 +29,7 @@ Because Vercel cannot execute PHP, the deployment publishes only the static demo
 - Native PDF ticket download plus a print-friendly ticket page.
 - Admin overview of student profiles, the event lineup, reservation counts, and issued tickets.
 - Responsive purple/orange design for desktop and mobile.
+- Original local SVG artwork for event categories; no external image service is required.
 - CSRF protection, prepared SQL statements, escaped output, security headers, and session hardening.
 
 ## Student Flow
@@ -119,6 +120,7 @@ UniEvent/
 |-- admin.php              Admin overview
 |-- logout.php             Session sign-out
 |-- includes.php           Shared session, auth, CSRF, formatting, and layout
+|-- assets/events/         Original category illustrations for event cards
 |-- lib/ticket_pdf.php     Self-contained PDF ticket generator
 |-- database.sql           Schema, mock events, and legacy data migration
 |-- style.css              Portal design system and responsive/print styles

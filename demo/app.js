@@ -257,6 +257,11 @@
         return classes[String(category || '').trim().toLowerCase()] || 'tag--neutral';
     }
 
+    function eventArtworkKey(category) {
+        const key = categoryClass(category).replace('tag--', '');
+        return key === 'neutral' ? 'campus' : key;
+    }
+
     function studentFirstName(name) {
         const parts = String(name || '').trim().split(/\s+/);
         return parts[0] || String(name || '');
@@ -846,8 +851,8 @@
         }
 
         const storageNote = storageAvailable
-            ? 'Demo data and password hashes stay in this browser only. No real student records are used.'
-            : 'Browser storage is unavailable, so this demo will reset when you reload the page.';
+            ? 'Demo data stays in this browser. No real student records are used.'
+            : 'Browser storage is disabled; changes will not persist after reload.';
 
         return '<div class="demo-access">'
             + '<div class="demo-access-head"><strong>Demo accounts</strong><span>Fill the form</span></div>'
@@ -858,7 +863,7 @@
                     + '<span class="demo-access-go">Use account ' + ICON.arrowRight + '</span>'
                     + '</button>';
             }).join('')
-            + '<p class="demo-access-note">' + escapeHtml(storageNote) + ' Clicking a demo account fills its registration number and password; you still press Sign in.</p>'
+            + '<p class="demo-access-note">' + escapeHtml(storageNote) + ' Select an account to fill the form, then sign in.</p>'
             + '</div>';
     }
 
@@ -880,9 +885,10 @@
 
         const ribbon = preview.length
             ? '<div class="event-ribbon" aria-label="A preview of upcoming events">'
-                + '<div class="event-ribbon-head"><span>Coming up</span><span class="event-ribbon-count">' + eventCount + ' ' + (eventCount === 1 ? 'event' : 'events') + '</span></div>'
+                + '<div class="event-ribbon-head"><span>Upcoming events</span><span class="event-ribbon-count">' + eventCount + ' ' + (eventCount === 1 ? 'event' : 'events') + '</span></div>'
                 + preview.map(function (event) {
                     return '<div class="ribbon-event">'
+                        + '<img class="ribbon-image" src="../assets/events/' + eventArtworkKey(event.category) + '.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">'
                         + '<span class="ribbon-date" aria-hidden="true"><strong>' + escapeHtml(formatDate(event.event_date, 'd')) + '</strong><span>' + escapeHtml(formatDate(event.event_date, 'M').toUpperCase()) + '</span></span>'
                         + '<span class="ribbon-body"><strong>' + escapeHtml(event.title) + '</strong><small>' + escapeHtml(event.category) + ' &middot; ' + escapeHtml(event.venue) + ' &middot; ' + escapeHtml(formatTime(event.start_time)) + '</small></span>'
                         + '</div>';
@@ -895,14 +901,9 @@
             + '<section class="auth-layout">'
             + '<div class="auth-copy">'
             + '<span class="eyebrow">Student access</span>'
-            + '<h1>University events and reservations</h1>'
-            + '<p class="hero-lead">Sign in to browse upcoming events, manage reservations and access your tickets.</p>'
-            + '<p class="demo-intro-note">' + ICON.info + ' Live browser demo &middot; no real student data</p>'
-            + '<ul class="feature-list">'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path></svg></span><span class="feature-text"><strong>Event listings</strong><small>Browse events by date, category and venue.</small></span></li>'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"></path><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path></svg></span><span class="feature-text"><strong>Schedule checks</strong><small>Overlapping reservations are prevented.</small></span></li>'
-            + '<li><span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path><path d="M8 12h8"></path><path d="M12 8v8"></path></svg></span><span class="feature-text"><strong>Digital tickets</strong><small>View and download tickets for your reservations.</small></span></li>'
-            + '</ul>'
+            + '<h1>University event portal</h1>'
+            + '<p class="hero-lead">Sign in to view event details, manage reservations and access your tickets.</p>'
+            + '<img class="auth-hero-image" src="../assets/events/campus.svg" alt="" aria-hidden="true" decoding="async">'
             + ribbon
             + '</div>'
             + '<div class="auth-panel">'
@@ -1013,6 +1014,7 @@
         }
 
         return '<article class="' + classes.join(' ') + '" aria-labelledby="event-title-' + escapeHtml(event.id) + '">'
+            + '<img class="event-card-image" src="../assets/events/' + eventArtworkKey(event.category) + '.svg" alt="" aria-hidden="true" loading="lazy" decoding="async">'
             + '<div class="event-card-top">'
             + '<div class="date-badge" aria-label="' + escapeHtml(formatDate(event.event_date, 'D, j M Y')) + '">'
             + '<span class="date-day">' + escapeHtml(formatDate(event.event_date, 'd')) + '</span>'
