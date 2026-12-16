@@ -71,12 +71,15 @@ The first two events overlap on purpose, so the one-event-at-a-time rule can be 
 1. Copy the `UniEvent` folder into your web root (for example `htdocs`).
 2. Create a database connection file:
    - Copy `db_connect.example.php` to `db_connect.php`.
-   - Set your database host, username, password, and database name.
+   - For local development, the default connection uses `127.0.0.1`, `root`, an empty password, and the `university_events` database. Override these with `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE`, and `DB_SSL_MODE` as needed.
+   - On your PHP host, set `DATABASE_URL` to the MySQL service URI in the host's secret environment-variable settings. Do not commit credentials or paste them into source files. A MySQL URL uses TLS by default; `ssl-mode=REQUIRED` explicitly requires encrypted transport. Set `DB_SSL_CA` to your provider's CA certificate file to also verify the server certificate.
 3. Import `database.sql` with phpMyAdmin or the MySQL command line:
+   - Create/select the target database first. For the Aiven service, use the `defaultdb` database from its service URI.
    ```bash
-   mysql -u root -p < database.sql
+   mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS university_events CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+   mysql -u root -p university_events < database.sql
    ```
-   The script creates the `university_events` database, tables, and mock events. It is safe to import more than once. On an existing installation it adds the `password_hash` column and `auth_attempts` table without deleting student profiles.
+   For Aiven, import into the already-selected `defaultdb` instead of `university_events`. The script creates the tables and mock events in the selected database. It is safe to import more than once. On an existing installation it adds the `password_hash` column and `auth_attempts` table without deleting student profiles.
 4. Start Apache and MySQL, then open:
    ```text
    http://localhost/UniEvent/
@@ -89,6 +92,23 @@ php -S 127.0.0.1:8000
 ```
 
 Then open `http://127.0.0.1:8000/` for the PHP portal or `http://127.0.0.1:8000/demo/` for the static demo. The PHP built-in server prioritizes `index.php` when a directory is requested, so the root keeps loading the database-backed portal.
+
+## Connect the PHP App to Aiven MySQL
+
+1. **Rotate any password shared in chat or committed to a file.** In Aiven, open the MySQL service and reset the `avnadmin` password (or create a separate database user). Use the new password for all steps below.
+2. In the Aiven service's **Overview** or **Connection information**, note the host, port, username, and database name. Use the database name shown in the service URI, usually `defaultdb`. Keep the URI private.
+3. **Allow network access.** In the Aiven service's networking settings, allow the public IP of the computer or PHP host that will connect. Prefer a specific IP or trusted network over allowing access from everywhere.
+4. **Import the schema into `defaultdb`.** In MySQL Workbench, create a connection using Aiven's host, port, username, and new password; set the default schema to `defaultdb`, and set the SSL mode to **Require**. To verify the server certificate as well, download Aiven's CA certificate and configure Workbench to use it. Open `database.sql` in that connection and execute it. The script creates the app's tables in the selected database; it does not create or switch databases.
+
+   Alternatively, from Windows Command Prompt (with the MySQL client installed), run this from the project folder, replacing the placeholders with values from Aiven:
+   ```text
+   mysql --host=YOUR_HOST --port=YOUR_PORT --user=YOUR_USER --password --ssl-mode=REQUIRED defaultdb < database.sql
+   ```
+   `--password` prompts for the password; do not put the password in the command.
+5. **Configure the PHP runtime.** Set `DATABASE_URL` to the new Aiven service URI in the PHP host's secret/environment-variable settings. The URI should select `defaultdb` and include `ssl-mode=REQUIRED`. Alternatively, set `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE=defaultdb`, and `DB_SSL_MODE=REQUIRED` individually. Set `DB_SSL_CA` to the downloaded CA certificate path if you want PHP to verify the server certificate. Restart the PHP/web process after changing environment variables.
+6. Open the PHP app. If it reports a database connection failure, check the PHP host logs, confirm the values and `defaultdb` schema, and ensure the PHP host's outbound IP is allowed by Aiven.
+
+Vercel only serves this repository's static demo; it does not run the PHP/MySQL app. To use Aiven from the real portal, deploy the PHP app on a PHP-capable host and configure the database secret there.
 
 ## Static Demo and Vercel Deployment
 
@@ -137,7 +157,7 @@ UniEvent/
 
 ## Database Notes
 
-The portal uses four tables:
+Import `database.sql` into the database configured by `DATABASE_URL` (or `DB_DATABASE`). The portal uses four tables:
 
 - `students` - one row per student profile, including the `password_hash` column (NULL only for older profiles that have not set a password yet).
 - `events` - the published event lineup.

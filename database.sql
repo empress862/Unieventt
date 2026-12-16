@@ -1,12 +1,6 @@
 -- UniEvent portal schema
 -- Safe to import more than once. Existing student records are preserved.
 
-CREATE DATABASE IF NOT EXISTS university_events
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE university_events;
-
 CREATE TABLE IF NOT EXISTS students (
     id INT(11) NOT NULL AUTO_INCREMENT,
     student_name VARCHAR(100) NOT NULL,
